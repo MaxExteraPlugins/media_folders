@@ -56,6 +56,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AccountInstance;
@@ -187,10 +189,12 @@ public class Main {
     static boolean loaded;
     static final List<XC_MethodHook.Unhook> hooks = new ArrayList();
     static final Set<Class<?>> hookedGifAdapterClasses = new HashSet();
-    static final Map<Object, FolderBarManager> GIF_MANAGERS = new IdentityHashMap();
-    static final Map<Object, FolderBarManager> STICKER_MANAGERS = new IdentityHashMap();
-    static final Map<Object, FolderBarManager> EMOJI_MANAGERS = new IdentityHashMap();
-    static final Set<Object> scrollHookedGrids = Collections.newSetFromMap(new IdentityHashMap());
+    static final Map<Object, FolderBarManager> GIF_MANAGERS = Collections.synchronizedMap(new WeakHashMap());
+    static final Map<Object, FolderBarManager> STICKER_MANAGERS = Collections.synchronizedMap(new WeakHashMap());
+    static final Map<Object, FolderBarManager> EMOJI_MANAGERS = Collections.synchronizedMap(new WeakHashMap());
+    static final Set<Object> scrollHookedGrids = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap()));
+    private static final Object NO_FIELD = new Object();
+    private static final ConcurrentHashMap<Class<?>, ConcurrentHashMap<String, Object>> FIELD_CACHE = new ConcurrentHashMap<>();
     static final XC_MethodHook openSearchHook = new XC_MethodHook() {
         @Override
         public void afterHookedMethod(XC_MethodHook.MethodHookParam methodHookParam) {
@@ -451,15 +455,27 @@ public class Main {
     public static void unload() {
         try {
             loaded = false;
-            if (H == null) {
-                return;
+            Iterator it = new ArrayList(hooks).iterator();
+            while (it.hasNext()) {
+                try {
+                    ((XC_MethodHook.Unhook) it.next()).unhook();
+                } catch (Throwable ignored) {
+                }
             }
-            H.post(new Runnable() { // from class: com.maxplugins.mediafolders.Main.20
+            hooks.clear();
+            hookedGifAdapterClasses.clear();
+            scrollHookedGrids.clear();
+            Runnable cleanupBars = new Runnable() { // from class: com.maxplugins.mediafolders.Main.20
                 @Override // java.lang.Runnable
                 public final void run() {
                     Main.lambda$unload$0();
                 }
-            });
+            };
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                cleanupBars.run();
+            } else if (H != null) {
+                H.post(cleanupBars);
+            }
         } catch (Throwable th) {
             err(th, "unload");
         }
@@ -467,27 +483,25 @@ public class Main {
 
     static /* synthetic */ void lambda$unload$0() {
         try {
-            Iterator it = new ArrayList(hooks).iterator();
-            while (it.hasNext()) {
-                ((XC_MethodHook.Unhook) it.next()).unhook();
+            ArrayList<FolderBarManager> snapshot = new ArrayList<>();
+            synchronized (GIF_MANAGERS) {
+                snapshot.addAll(GIF_MANAGERS.values());
+                GIF_MANAGERS.clear();
             }
-            hooks.clear();
-            hookedGifAdapterClasses.clear();
-            Iterator it2 = new ArrayList(GIF_MANAGERS.values()).iterator();
-            while (it2.hasNext()) {
-                ((FolderBarManager) it2.next()).removeFolderBar();
+            synchronized (STICKER_MANAGERS) {
+                snapshot.addAll(STICKER_MANAGERS.values());
+                STICKER_MANAGERS.clear();
             }
-            GIF_MANAGERS.clear();
-            Iterator it3 = new ArrayList(STICKER_MANAGERS.values()).iterator();
-            while (it3.hasNext()) {
-                ((FolderBarManager) it3.next()).removeFolderBar();
+            synchronized (EMOJI_MANAGERS) {
+                snapshot.addAll(EMOJI_MANAGERS.values());
+                EMOJI_MANAGERS.clear();
             }
-            STICKER_MANAGERS.clear();
-            Iterator it4 = new ArrayList(EMOJI_MANAGERS.values()).iterator();
-            while (it4.hasNext()) {
-                ((FolderBarManager) it4.next()).removeFolderBar();
+            for (FolderBarManager mgr : snapshot) {
+                try {
+                    mgr.removeFolderBar();
+                } catch (Throwable ignored) {
+                }
             }
-            EMOJI_MANAGERS.clear();
         } catch (Throwable th) {
             err(th, "unload");
         }
@@ -514,37 +528,54 @@ public class Main {
         H.postDelayed(runnable, j);
     }
 
-    static Object gf(Object obj, String str) {
-        if (obj == null) {
-            return null;
+    private static Field resolveCachedField(Class<?> cls, String str) {
+        ConcurrentHashMap<String, Object> classMap = FIELD_CACHE.get(cls);
+        if (classMap == null) {
+            ConcurrentHashMap<String, Object> created = new ConcurrentHashMap<>();
+            ConcurrentHashMap<String, Object> existing = FIELD_CACHE.putIfAbsent(cls, created);
+            classMap = existing != null ? existing : created;
         }
-        for (Class<?> superclass = obj.getClass(); superclass != null && superclass != Object.class; superclass = superclass.getSuperclass()) {
+        Object cached = classMap.get(str);
+        if (cached != null) {
+            return cached == NO_FIELD ? null : (Field) cached;
+        }
+        for (Class<?> superclass = cls; superclass != null && superclass != Object.class; superclass = superclass.getSuperclass()) {
             try {
                 Field declaredField = superclass.getDeclaredField(str);
                 declaredField.setAccessible(true);
-                return declaredField.get(obj);
+                classMap.put(str, declaredField);
+                return declaredField;
             } catch (NoSuchFieldException e) {
             } catch (Throwable th) {
                 return null;
             }
         }
+        classMap.put(str, NO_FIELD);
         return null;
     }
 
+    static Object gf(Object obj, String str) {
+        if (obj == null || str == null) {
+            return null;
+        }
+        try {
+            Field declaredField = resolveCachedField(obj.getClass(), str);
+            return declaredField != null ? declaredField.get(obj) : null;
+        } catch (Throwable th) {
+            return null;
+        }
+    }
+
     static void sf(Object obj, String str, Object obj2) {
-        if (obj == null) {
+        if (obj == null || str == null) {
             return;
         }
-        for (Class<?> superclass = obj.getClass(); superclass != null && superclass != Object.class; superclass = superclass.getSuperclass()) {
-            try {
-                Field declaredField = superclass.getDeclaredField(str);
-                declaredField.setAccessible(true);
+        try {
+            Field declaredField = resolveCachedField(obj.getClass(), str);
+            if (declaredField != null) {
                 declaredField.set(obj, obj2);
-                return;
-            } catch (NoSuchFieldException e) {
-            } catch (Throwable th) {
-                return;
             }
+        } catch (Throwable th) {
         }
     }
 
@@ -601,7 +632,7 @@ public class Main {
     }
 
     static void saveFolders(String str, JSONArray jSONArray) {
-        prefs().edit().putString(foldersKey(str), jSONArray.toString()).commit();
+        prefs().edit().putString(foldersKey(str), jSONArray.toString()).apply();
     }
 
     static JSONArray tabOrder(String str) {
@@ -617,7 +648,7 @@ public class Main {
     }
 
     static void saveTabOrder(String str, JSONArray jSONArray) {
-        prefs().edit().putString(orderKey(str), jSONArray == null ? "null" : jSONArray.toString()).commit();
+        prefs().edit().putString(orderKey(str), jSONArray == null ? "null" : jSONArray.toString()).apply();
     }
 
     static ArrayList<String> orderedTabs(String str) {
@@ -665,7 +696,7 @@ public class Main {
     }
 
     static void setHideTrending(boolean z) {
-        prefs().edit().putBoolean("hide_trending", z).commit();
+        prefs().edit().putBoolean("hide_trending", z).apply();
     }
 
     static String foldersEnabledKey(String str) {
@@ -677,7 +708,7 @@ public class Main {
     }
 
     static void setFoldersEnabled(String str, boolean z) {
-        prefs().edit().putBoolean(foldersEnabledKey(str), z).commit();
+        prefs().edit().putBoolean(foldersEnabledKey(str), z).apply();
     }
 
     static boolean collapseOnScroll() {
@@ -685,7 +716,7 @@ public class Main {
     }
 
     static void setCollapseOnScroll(boolean z) {
-        prefs().edit().putBoolean("collapse_on_scroll", z).commit();
+        prefs().edit().putBoolean("collapse_on_scroll", z).apply();
     }
 
     static boolean glassEnabled() {
@@ -693,7 +724,7 @@ public class Main {
     }
 
     static void setGlassEnabled(boolean z) {
-        prefs().edit().putBoolean("glass_enabled", z).commit();
+        prefs().edit().putBoolean("glass_enabled", z).apply();
     }
 
     static boolean glassTabs() {
@@ -701,7 +732,7 @@ public class Main {
     }
 
     static void setGlassTabs(boolean z) {
-        prefs().edit().putBoolean("glass_tabs", z).commit();
+        prefs().edit().putBoolean("glass_tabs", z).apply();
     }
 
     static float glassAlpha() {
@@ -715,7 +746,7 @@ public class Main {
         } catch (Throwable th) {
             fMax = 0.75f;
         }
-        prefs().edit().putFloat("glass_alpha", fMax).commit();
+        prefs().edit().putFloat("glass_alpha", fMax).apply();
     }
 
     static String getAllTabName(String str) {
@@ -729,7 +760,7 @@ public class Main {
     }
 
     static void setAllTabName(String str, String str2) {
-        prefs().edit().putString(keyFor(str, "all_tab_name"), str2).commit();
+        prefs().edit().putString(keyFor(str, "all_tab_name"), str2).apply();
     }
 
     static boolean getAllTabHidden(String str) {
@@ -737,7 +768,7 @@ public class Main {
     }
 
     static void setAllTabHidden(String str, boolean z) {
-        prefs().edit().putBoolean(keyFor(str, "all_tab_hidden"), z).commit();
+        prefs().edit().putBoolean(keyFor(str, "all_tab_hidden"), z).apply();
     }
 
     static Integer parseColor(String str) {
@@ -907,9 +938,24 @@ public class Main {
 
     static void collectPackDocs(Object obj, Map<String, TLRPC.Document> map) {
         if (obj instanceof List) {
+            MediaDataController mdc = null;
             Iterator it = ((List) obj).iterator();
             while (it.hasNext()) {
-                Object objGf = gf(it.next(), "documents");
+                Object item = it.next();
+                if (item instanceof Long) {
+                    try {
+                        if (mdc == null) {
+                            mdc = MediaDataController.getInstance(UserConfig.selectedAccount);
+                        }
+                        item = mdc != null ? mdc.getStickerSetById(((Long) item).longValue()) : null;
+                    } catch (Throwable th) {
+                        item = null;
+                    }
+                }
+                if (item == null) {
+                    continue;
+                }
+                Object objGf = gf(item, "documents");
                 if (objGf instanceof List) {
                     for (Object obj2 : (List) objGf) {
                         if (obj2 instanceof TLRPC.Document) {
@@ -1023,9 +1069,23 @@ public class Main {
         }
     }
 
+    private static int rawResId(String name) {
+        try {
+            Class<?> rawCls = Class.forName("org.telegram.messenger.R$raw");
+            return rawCls.getField(name).getInt(null);
+        } catch (Throwable th) {
+            return 0;
+        }
+    }
+
     static void bulletinSuccess(String str) {
         try {
-            BulletinFactory.global().createSimpleBulletin(str, str).show();
+            int res = rawResId("contact_check");
+            if (res != 0) {
+                BulletinFactory.global().createSimpleBulletin(res, str).show();
+            } else {
+                BulletinFactory.global().createSimpleBulletin(str, "").show();
+            }
         } catch (Throwable th) {
         }
     }
@@ -1039,7 +1099,12 @@ public class Main {
 
     static void bulletinInfo(String str) {
         try {
-            BulletinFactory.global().createSimpleBulletin(str, str).show();
+            int res = rawResId("info");
+            if (res != 0) {
+                BulletinFactory.global().createSimpleBulletin(res, str).show();
+            } else {
+                BulletinFactory.global().createSimpleBulletin(str, "").show();
+            }
         } catch (Throwable th) {
         }
     }
@@ -1059,6 +1124,7 @@ public class Main {
         final Object emojiView;
         View emptyOverlay;
         View folderBar;
+        View barDivider;
         boolean gridTranslated;
         boolean layoutWatcherAttached;
         final String mt;
@@ -1832,6 +1898,7 @@ public class Main {
             horizontalScrollView.addView(this.tabsContainer, new FrameLayout.LayoutParams(-2, -1));
             frameLayout.addView(horizontalScrollView, new FrameLayout.LayoutParams(-1, -1));
             View view = new View(context);
+            this.barDivider = view;
             if (!zGlassEnabled) {
                 view.setBackgroundColor(Theme.getColor(Theme.key_divider));
             } else {
@@ -1841,6 +1908,25 @@ public class Main {
             layoutParams.gravity = 80;
             frameLayout.addView(view, layoutParams);
             return frameLayout;
+        }
+
+        void updateBarBackground() {
+            if (this.folderBar == null) {
+                return;
+            }
+            boolean zGlassEnabled = Main.glassEnabled();
+            if (zGlassEnabled) {
+                this.folderBar.setBackground(Main.createGlassBarDrawable(Main.glassAlpha()));
+            } else {
+                this.folderBar.setBackgroundColor(Theme.getColor(Theme.key_chat_emojiPanelBackground));
+            }
+            if (this.barDivider != null) {
+                if (!zGlassEnabled) {
+                    this.barDivider.setBackgroundColor(Theme.getColor(Theme.key_divider));
+                } else {
+                    this.barDivider.setBackgroundColor(Theme.isCurrentThemeDark() ? Color.argb(40, 255, 255, 255) : Color.argb(25, 0, 0, 0));
+                }
+            }
         }
 
         void rebuildTabs() {
@@ -3112,12 +3198,6 @@ public class Main {
                             hashSet.add(strItemId);
                         }
                     }
-                    if (!arrayList2.isEmpty()) {
-                        try {
-                            arrayList2.add((TLRPC.Document) arrayList2.get(arrayList2.size() - 1));
-                        } catch (Throwable th) {
-                        }
-                    }
                     arrayList = arrayList2;
                 }
 
@@ -3501,7 +3581,6 @@ public class Main {
                     }
                 } else {
                     z = false;
-                    break;
                 }
                 arrayList.add((z ? "\u2705  " : "\u2b1c  ") + strOptString);
             }
@@ -3881,7 +3960,13 @@ public class Main {
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static void refreshBarsForType(String str) {
-        for (FolderBarManager folderBarManager : managersForType(str).values()) {
+        Map<Object, FolderBarManager> map = managersForType(str);
+        ArrayList<FolderBarManager> list;
+        synchronized (map) {
+            list = new ArrayList<>(map.values());
+        }
+        for (FolderBarManager folderBarManager : list) {
+            folderBarManager.updateBarBackground();
             folderBarManager.rebuildTabs();
             folderBarManager.applyFolderFilter();
         }
