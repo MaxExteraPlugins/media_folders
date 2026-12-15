@@ -2,7 +2,7 @@ __id__ = "media_folders"
 __name__ = "Media Folders"
 __description__ = "Adds folder tabs to GIF, Sticker, and Emoji panels for organizing your media into custom categories."
 __author__ = "@itNotMax - @MaxExteraPlugins"
-__version__ = "3.8.3"
+__version__ = "3.9.0"
 __min_version__ = "12.10.6"
 __app_version__ = ">=12.5.1"
 __sdk_version__ = ">=1.4.3.3"
@@ -84,7 +84,7 @@ class L:
         "all_stickers": {"ru": "Все стикеры", "en": "All Stickers"},
         "all_emoji": {"ru": "Все эмодзи", "en": "All Emoji"},
         "all": {"ru": "Все", "en": "All"},
-        "hidden_badge": {"ru": "\U0001F6AB Скрыта", "en": "\U0001F6AB Hidden"},
+        "hidden_badge": {"ru": "Скрыта", "en": "Hidden"},
         "default_folder": {"ru": "Папка", "en": "Folder"},
     }
 

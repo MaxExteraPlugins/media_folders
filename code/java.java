@@ -4,6 +4,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
@@ -11,17 +12,23 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
@@ -968,6 +975,542 @@ public class Main {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Material Design 3 (M3 / Material You) Semantic Color Tokens
+    // Supports Android 12+ Dynamic Color with clean tonal Light/Dark fallback
+    // ------------------------------------------------------------------
+
+    public static class M3Palette {
+        public final boolean dark;
+        public final int surface;
+        public final int surfaceContainerLow;
+        public final int surfaceContainer;
+        public final int surfaceContainerHigh;
+        public final int surfaceContainerHighest;
+
+        public final int primary;
+        public final int onPrimary;
+        public final int primaryContainer;
+        public final int onPrimaryContainer;
+
+        public final int secondaryContainer;
+        public final int onSecondaryContainer;
+
+        public final int error;
+        public final int onError;
+        public final int errorContainer;
+        public final int onErrorContainer;
+
+        public final int onSurface;
+        public final int onSurfaceVariant;
+        public final int outline;
+        public final int outlineVariant;
+
+        private static int getSysColor(Context ctx, String name, int fallback) {
+            if (ctx != null && Build.VERSION.SDK_INT >= 31) {
+                try {
+                    int id = ctx.getResources().getIdentifier(name, "color", "android");
+                    if (id != 0) {
+                        return ctx.getColor(id);
+                    }
+                } catch (Throwable ignored) {}
+            }
+            return fallback;
+        }
+
+        private static int blend(int color1, int color2, float ratio) {
+            float inv = 1.0f - ratio;
+            int r = (int) (Color.red(color1) * inv + Color.red(color2) * ratio);
+            int g = (int) (Color.green(color1) * inv + Color.green(color2) * ratio);
+            int b = (int) (Color.blue(color1) * inv + Color.blue(color2) * ratio);
+            return Color.rgb(Math.min(255, Math.max(0, r)), Math.min(255, Math.max(0, g)), Math.min(255, Math.max(0, b)));
+        }
+
+        public static M3Palette resolve(Context ctx) {
+            boolean isDark = Theme.isCurrentThemeDark();
+            return new M3Palette(ctx, isDark);
+        }
+
+        private M3Palette(Context ctx, boolean isDark) {
+            this.dark = isDark;
+            if (isDark) {
+                int n900 = getSysColor(ctx, "system_neutral1_900", 0xFF191C20);
+                int n800 = getSysColor(ctx, "system_neutral1_800", 0xFF2E3135);
+                int n1000 = getSysColor(ctx, "system_neutral1_1000", 0xFF0C0E12);
+                int n100 = getSysColor(ctx, "system_neutral1_100", 0xFFE2E2E9);
+                int nv200 = getSysColor(ctx, "system_neutral2_200", 0xFFC4C6D0);
+                int nv400 = getSysColor(ctx, "system_neutral2_400", 0xFF8E9099);
+                int nv700 = getSysColor(ctx, "system_neutral2_700", 0xFF44474F);
+
+                this.surface = blend(n900, n1000, 0.55f);
+                this.surfaceContainerLow = blend(n900, n1000, 0.25f);
+                this.surfaceContainer = n900;
+                this.surfaceContainerHigh = blend(n900, n800, 0.45f);
+                this.surfaceContainerHighest = blend(n900, n800, 0.85f);
+
+                this.primary = getSysColor(ctx, "system_accent1_200", 0xFFB0C6FF);
+                this.onPrimary = getSysColor(ctx, "system_accent1_800", 0xFF002D6E);
+                this.primaryContainer = getSysColor(ctx, "system_accent1_700", 0xFF28437F);
+                this.onPrimaryContainer = getSysColor(ctx, "system_accent1_100", 0xFFD9E2FF);
+
+                this.secondaryContainer = getSysColor(ctx, "system_accent2_700", 0xFF3E4759);
+                this.onSecondaryContainer = getSysColor(ctx, "system_accent2_100", 0xFFDAE2F9);
+
+                this.error = 0xFFFFB4AB;
+                this.onError = 0xFF690005;
+                this.errorContainer = 0xFF7A2226;
+                this.onErrorContainer = 0xFFFFDAD6;
+
+                this.onSurface = n100;
+                this.onSurfaceVariant = nv200;
+                this.outline = nv400;
+                this.outlineVariant = nv700;
+            } else {
+                int n10 = getSysColor(ctx, "system_neutral1_10", 0xFFFBFBFF);
+                int n50 = getSysColor(ctx, "system_neutral1_50", 0xFFF0F1F8);
+                int n100 = getSysColor(ctx, "system_neutral1_100", 0xFFE3E5EE);
+                int n900 = getSysColor(ctx, "system_neutral1_900", 0xFF1A1B20);
+                int nv700 = getSysColor(ctx, "system_neutral2_700", 0xFF45464F);
+                int nv500 = getSysColor(ctx, "system_neutral2_500", 0xFF757780);
+                int nv200 = getSysColor(ctx, "system_neutral2_200", 0xFFC5C6D0);
+
+                this.surface = blend(n10, n50, 0.25f);
+                this.surfaceContainerLow = blend(n10, n50, 0.55f);
+                this.surfaceContainer = n50;
+                this.surfaceContainerHigh = blend(n50, n100, 0.50f);
+                this.surfaceContainerHighest = n100;
+
+                this.primary = getSysColor(ctx, "system_accent1_600", 0xFF3E5AA9);
+                this.onPrimary = 0xFFFDFDFF;
+                this.primaryContainer = getSysColor(ctx, "system_accent1_100", 0xFFD9E2FF);
+                this.onPrimaryContainer = getSysColor(ctx, "system_accent1_900", 0xFF001945);
+
+                this.secondaryContainer = getSysColor(ctx, "system_accent2_100", 0xFFDAE2F9);
+                this.onSecondaryContainer = getSysColor(ctx, "system_accent2_900", 0xFF131C2B);
+
+                this.error = 0xFFBA1A1A;
+                this.onError = 0xFFFDFDFF;
+                this.errorContainer = 0xFFFFDAD6;
+                this.onErrorContainer = 0xFF410002;
+
+                this.onSurface = n900;
+                this.onSurfaceVariant = nv700;
+                this.outline = nv500;
+                this.outlineVariant = nv200;
+            }
+        }
+    }
+
+    static int withAlpha(int color, int alpha) {
+        int a = Math.max(0, Math.min(255, alpha));
+        return (color & 0x00FFFFFF) | (a << 24);
+    }
+
+    public static Drawable createM3Ripple(int bgColor, int rippleColor, float topRadiusDp, float bottomRadiusDp, int strokeColor) {
+        float tR = AndroidUtilities.dp(topRadiusDp);
+        float bR = AndroidUtilities.dp(bottomRadiusDp);
+        float[] radii = new float[] { tR, tR, tR, tR, bR, bR, bR, bR };
+
+        GradientDrawable content = new GradientDrawable();
+        content.setColor(bgColor);
+        content.setCornerRadii(radii);
+        if (strokeColor != 0) {
+            content.setStroke(AndroidUtilities.dp(1), strokeColor);
+        }
+
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadii(radii);
+
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
+    }
+
+    public static GradientDrawable createM3Shape(int bgColor, float topRadiusDp, float bottomRadiusDp, int strokeColor) {
+        float tR = AndroidUtilities.dp(topRadiusDp);
+        float bR = AndroidUtilities.dp(bottomRadiusDp);
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(bgColor);
+        gd.setCornerRadii(new float[] { tR, tR, tR, tR, bR, bR, bR, bR });
+        if (strokeColor != 0) {
+            gd.setStroke(AndroidUtilities.dp(1), strokeColor);
+        }
+        return gd;
+    }
+
+    static View createM3SwitchView(Context context, M3Palette pal, boolean checked) {
+        FrameLayout track = new FrameLayout(context);
+        int trackW = AndroidUtilities.dp(48);
+        int trackH = AndroidUtilities.dp(28);
+        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(trackW, trackH);
+        track.setLayoutParams(trackLp);
+
+        int trackBg = checked ? pal.primary : pal.surfaceContainerHighest;
+        int trackStroke = checked ? 0 : pal.outline;
+        track.setBackground(createM3Shape(trackBg, 999, 999, trackStroke));
+
+        View thumb = new View(context);
+        int thumbSize = AndroidUtilities.dp(checked ? 20 : 14);
+        FrameLayout.LayoutParams thumbLp = new FrameLayout.LayoutParams(thumbSize, thumbSize);
+        thumbLp.gravity = Gravity.CENTER_VERTICAL | (checked ? Gravity.RIGHT : Gravity.LEFT);
+        if (checked) {
+            thumbLp.rightMargin = AndroidUtilities.dp(4);
+        } else {
+            thumbLp.leftMargin = AndroidUtilities.dp(7);
+        }
+        thumb.setBackground(createM3Shape(checked ? pal.onPrimary : pal.outline, 999, 999, 0));
+        track.addView(thumb, thumbLp);
+        return track;
+    }
+
+    static TextView createM3PillButton(Context context, String text, int bgColor, int fgColor) {
+        TextView btn = new TextView(context);
+        btn.setText(text);
+        btn.setAllCaps(false);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setTextColor(fgColor);
+        btn.setGravity(Gravity.CENTER);
+        btn.setSingleLine(true);
+        btn.setElevation(0f);
+        btn.setBackground(createM3Ripple(bgColor, withAlpha(fgColor, 44), 999, 999, 0));
+        btn.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), AndroidUtilities.dp(10));
+        btn.setClickable(true);
+        btn.setFocusable(true);
+        return btn;
+    }
+
+    static EditText createM3Input(Context context, M3Palette pal, String initialText, String hint) {
+        EditText editText = new EditText(context);
+        if (initialText != null) {
+            editText.setText(initialText);
+            try {
+                editText.setSelection(initialText.length());
+            } catch (Throwable ignored) {}
+        }
+        if (hint != null) {
+            editText.setHint(hint);
+        }
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        editText.setTextColor(pal.onSurface);
+        editText.setHintTextColor(pal.onSurfaceVariant);
+        editText.setSingleLine(true);
+        editText.setElevation(0f);
+        editText.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+        editText.setBackground(createM3Shape(pal.surfaceContainerHigh, 12, 12, pal.outlineVariant));
+        return editText;
+    }
+
+    static LinearLayout createM3DialogCard(Context context, M3Palette pal, String title, String subtitle) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setElevation(0f);
+        card.setBackground(createM3Shape(pal.surfaceContainer, 28, 28, 0));
+        card.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(22), AndroidUtilities.dp(22), AndroidUtilities.dp(18));
+
+        if (title != null && !title.isEmpty()) {
+            TextView titleTv = new TextView(context);
+            titleTv.setText(title);
+            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+            titleTv.setTextColor(pal.onSurface);
+            titleTv.setMaxLines(2);
+            titleTv.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tLp.bottomMargin = AndroidUtilities.dp(subtitle != null && !subtitle.isEmpty() ? 4 : 14);
+            card.addView(titleTv, tLp);
+        }
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView subTv = new TextView(context);
+            subTv.setText(subtitle);
+            subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            subTv.setTextColor(pal.onSurfaceVariant);
+            LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sLp.bottomMargin = AndroidUtilities.dp(14);
+            card.addView(subTv, sLp);
+        }
+        return card;
+    }
+
+    static Dialog buildM3Dialog(Activity activity, View contentCard) {
+        Dialog dialog = new Dialog(activity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(contentCard);
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+        try {
+            Window w = dialog.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                int maxW = Math.min(AndroidUtilities.dp(344), AndroidUtilities.displaySize.x - AndroidUtilities.dp(40));
+                w.setLayout(maxW, ViewGroup.LayoutParams.WRAP_CONTENT);
+                w.setDimAmount(0.5f);
+            }
+        } catch (Throwable ignored) {}
+        return dialog;
+    }
+
+    static View createM3ActionRow(Context context, M3Palette pal, String label, int iconRes, boolean destructive, float topR, float botR) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(AndroidUtilities.dp(52));
+        row.setElevation(0f);
+        int bg = destructive ? pal.errorContainer : pal.surfaceContainerHigh;
+        int fg = destructive ? pal.onErrorContainer : pal.onSurface;
+        int iconTint = destructive ? pal.onErrorContainer : pal.onSurfaceVariant;
+        row.setBackground(createM3Ripple(bg, withAlpha(fg, 32), topR, botR, 0));
+        row.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
+        row.setClickable(true);
+        row.setFocusable(true);
+
+        if (iconRes != 0) {
+            ImageView iv = new ImageView(context);
+            iv.setImageResource(iconRes);
+            iv.setColorFilter(iconTint, PorterDuff.Mode.SRC_IN);
+            iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(AndroidUtilities.dp(20), AndroidUtilities.dp(20));
+            iLp.rightMargin = AndroidUtilities.dp(14);
+            row.addView(iv, iLp);
+        }
+
+        TextView tv = new TextView(context);
+        tv.setText(label);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setTextColor(fg);
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        return row;
+    }
+
+    interface OnTextConfirm {
+        void onConfirm(String text);
+    }
+
+    interface OnActionSelected {
+        void onSelect(String action);
+    }
+
+    static void showM3InputDialog(Activity activity, String title, String subtitle, String initialText, String hint, String positiveText, final OnTextConfirm onConfirm) {
+        if (activity == null) return;
+        M3Palette pal = M3Palette.resolve(activity);
+        LinearLayout card = createM3DialogCard(activity, pal, title, subtitle);
+
+        final EditText input = createM3Input(activity, pal, initialText, hint);
+        LinearLayout.LayoutParams inLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        inLp.bottomMargin = AndroidUtilities.dp(18);
+        card.addView(input, inLp);
+
+        LinearLayout btnRow = new LinearLayout(activity);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+
+        final Dialog dialog = buildM3Dialog(activity, card);
+
+        TextView cancelBtn = createM3PillButton(activity, tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), pal.surfaceContainerHigh, pal.onSurface);
+        cancelBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                dialog.dismiss();
+            }
+        });
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cLp.rightMargin = AndroidUtilities.dp(8);
+        btnRow.addView(cancelBtn, cLp);
+
+        TextView okBtn = createM3PillButton(activity, positiveText, pal.primary, pal.onPrimary);
+        okBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                if (onConfirm != null) {
+                    onConfirm.onConfirm(String.valueOf(input.getText()).trim());
+                }
+                dialog.dismiss();
+            }
+        });
+        btnRow.addView(okBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(btnRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dialog.show();
+        try {
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            }
+            input.requestFocus();
+        } catch (Throwable ignored) {}
+    }
+
+    static void showM3ConfirmDialog(Activity activity, String title, String message, String summaryLine, String positiveText, boolean destructive, final Runnable onConfirm) {
+        if (activity == null) return;
+        M3Palette pal = M3Palette.resolve(activity);
+        LinearLayout card = createM3DialogCard(activity, pal, title, null);
+
+        if (summaryLine != null && !summaryLine.isEmpty()) {
+            TextView summaryTv = new TextView(activity);
+            summaryTv.setText(summaryLine);
+            summaryTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            summaryTv.setTypeface(Typeface.DEFAULT_BOLD);
+            summaryTv.setTextColor(pal.onSecondaryContainer);
+            summaryTv.setBackground(createM3Shape(pal.secondaryContainer, 16, 16, 0));
+            summaryTv.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
+            summaryTv.setLineSpacing(AndroidUtilities.dp(3), 1.0f);
+            LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sLp.bottomMargin = AndroidUtilities.dp(12);
+            card.addView(summaryTv, sLp);
+        }
+
+        if (message != null && !message.isEmpty()) {
+            TextView msgTv = new TextView(activity);
+            msgTv.setText(message);
+            msgTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            msgTv.setTextColor(pal.onSurfaceVariant);
+            msgTv.setLineSpacing(AndroidUtilities.dp(3), 1.0f);
+            LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            mLp.bottomMargin = AndroidUtilities.dp(20);
+            card.addView(msgTv, mLp);
+        }
+
+        LinearLayout btnRow = new LinearLayout(activity);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+
+        final Dialog dialog = buildM3Dialog(activity, card);
+
+        TextView cancelBtn = createM3PillButton(activity, tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), pal.surfaceContainerHigh, pal.onSurface);
+        cancelBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                dialog.dismiss();
+            }
+        });
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cLp.rightMargin = AndroidUtilities.dp(8);
+        btnRow.addView(cancelBtn, cLp);
+
+        int okBg = destructive ? pal.error : pal.primary;
+        int okFg = destructive ? pal.onError : pal.onPrimary;
+        TextView okBtn = createM3PillButton(activity, positiveText, okBg, okFg);
+        okBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                dialog.dismiss();
+                if (onConfirm != null) {
+                    onConfirm.run();
+                }
+            }
+        });
+        btnRow.addView(okBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(btnRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dialog.show();
+    }
+
+    static void showM3ActionMenuDialog(Activity activity, String title, String subtitle, List<String> labels, final List<String> actions, List<Integer> icons, Set<String> destructiveActions, final OnActionSelected onSelected) {
+        if (activity == null || labels == null || actions == null) return;
+        M3Palette pal = M3Palette.resolve(activity);
+        LinearLayout card = createM3DialogCard(activity, pal, title, subtitle);
+
+        final Dialog dialog = buildM3Dialog(activity, card);
+
+        int count = labels.size();
+        for (int i = 0; i < count; i++) {
+            float topR = (i == 0) ? 20f : 6f;
+            float botR = (i == count - 1) ? 20f : 6f;
+            final String action = actions.get(i);
+            boolean isDestructive = destructiveActions != null && destructiveActions.contains(action);
+            int iconRes = (icons != null && i < icons.size()) ? icons.get(i).intValue() : 0;
+
+            View row = createM3ActionRow(activity, pal, labels.get(i), iconRes, isDestructive, topR, botR);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    dialog.dismiss();
+                    if (onSelected != null) {
+                        onSelected.onSelect(action);
+                    }
+                }
+            });
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rLp.bottomMargin = AndroidUtilities.dp(i == count - 1 ? 14 : 3);
+            card.addView(row, rLp);
+        }
+
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        footer.setGravity(Gravity.END);
+        TextView cancelBtn = createM3PillButton(activity, tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), pal.surfaceContainerHigh, pal.onSurface);
+        cancelBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                dialog.dismiss();
+            }
+        });
+        footer.addView(cancelBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(footer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dialog.show();
+    }
+
+    static LinearLayout buildM3EmptyCard(Context context, String mt) {
+        M3Palette pal = M3Palette.resolve(context);
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        card.setElevation(0f);
+        card.setBackground(createM3Shape(pal.surfaceContainer, 24, 24, 0));
+        card.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(24), AndroidUtilities.dp(24), AndroidUtilities.dp(24));
+
+        FrameLayout badge = new FrameLayout(context);
+        badge.setBackground(createM3Shape(pal.secondaryContainer, 999, 999, 0));
+        ImageView icon = new ImageView(context);
+        int iconRes = 0;
+        if (G.equals(mt)) {
+            iconRes = getDrawableRes("msg_gif");
+        } else if (S.equals(mt)) {
+            iconRes = getDrawableRes("msg_sticker");
+        } else {
+            iconRes = getDrawableRes("msg_emoji_smiles");
+        }
+        if (iconRes == 0) {
+            iconRes = getDrawableRes("msg_folders");
+        }
+        if (iconRes != 0) {
+            icon.setImageResource(iconRes);
+        }
+        icon.setColorFilter(pal.onSecondaryContainer, PorterDuff.Mode.SRC_IN);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        badge.addView(icon, new FrameLayout.LayoutParams(AndroidUtilities.dp(26), AndroidUtilities.dp(26), Gravity.CENTER));
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(AndroidUtilities.dp(52), AndroidUtilities.dp(52));
+        bLp.bottomMargin = AndroidUtilities.dp(14);
+        card.addView(badge, bLp);
+
+        TextView titleTv = new TextView(context);
+        titleTv.setText(isRussian() ? ("\u0412 \u044d\u0442\u043e\u0439 \u043f\u0430\u043f\u043a\u0435 \u043d\u0435\u0442 " + mediaLabel(mt)) : ("No " + mediaLabelPlural(mt) + " in this folder"));
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        titleTv.setTextColor(pal.onSurface);
+        titleTv.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tLp.bottomMargin = AndroidUtilities.dp(6);
+        card.addView(titleTv, tLp);
+
+        TextView subTv = new TextView(context);
+        subTv.setText(isRussian() ? ("\u0417\u0430\u0436\u043c\u0438\u0442\u0435 " + mediaLabelSingular(mt) + ", \u0447\u0442\u043e\u0431\u044b \u0434\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0441\u044e\u0434\u0430") : ("Long press a " + mediaLabel(mt).toLowerCase() + " to add it here"));
+        subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        subTv.setTextColor(pal.onSurfaceVariant);
+        subTv.setGravity(Gravity.CENTER);
+        card.addView(subTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return card;
+    }
+
     static ColorStateList safeColorStateList(int i) {
         if (i == 0) {
             try {
@@ -1003,40 +1546,26 @@ public class Main {
         return gradientDrawable;
     }
 
-    static Drawable createGlassBarDrawable(float f) {
-        boolean zIsCurrentThemeDark = Theme.isCurrentThemeDark();
-        int color = Theme.getColor(Theme.key_chat_emojiPanelBackground);
-        GradientDrawable gradientDrawable = new GradientDrawable();
-        gradientDrawable.setShape(0);
-        gradientDrawable.setColor(Color.argb((int) (f * 255.0f), (color >> 16) & 255, (color >> 8) & 255, color & 255));
-        gradientDrawable.setStroke(AndroidUtilities.dp(0.5f), zIsCurrentThemeDark ? Color.argb(40, 255, 255, 255) : Color.argb(30, 0, 0, 0));
-        int iArgb = Color.argb(zIsCurrentThemeDark ? 15 : 20, 255, 255, 255);
-        GradientDrawable gradientDrawable2 = new GradientDrawable();
-        gradientDrawable2.setShape(0);
-        gradientDrawable2.setColor(iArgb);
-        LayerDrawable layerDrawable = new LayerDrawable(new Drawable[]{gradientDrawable, gradientDrawable2});
-        layerDrawable.setLayerInset(1, 0, 0, 0, AndroidUtilities.dp(43.0f));
-        return layerDrawable;
+    static Drawable createGlassBarDrawable(Context ctx, float f) {
+        M3Palette pal = M3Palette.resolve(ctx);
+        int alpha = Math.max(25, Math.min(255, (int) (f * 255.0f)));
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.RECTANGLE);
+        gd.setColor(withAlpha(pal.surfaceContainer, alpha));
+        return gd;
     }
 
-    static Drawable createGlassTabDrawable(boolean z, float f, int i) {
-        boolean zIsCurrentThemeDark = Theme.isCurrentThemeDark();
-        int iDp = AndroidUtilities.dp(i);
-        GradientDrawable gradientDrawable = new GradientDrawable();
-        gradientDrawable.setShape(0);
-        gradientDrawable.setCornerRadius(iDp);
-        if (z) {
-            int color = Theme.getColor(Theme.key_chat_emojiPanelStickerPackSelectorLine);
-            gradientDrawable.setColor(Color.argb((int) (f * 255.0f), (color >> 16) & 255, (color >> 8) & 255, color & 255));
-            gradientDrawable.setStroke(AndroidUtilities.dp(0.5f), zIsCurrentThemeDark ? Color.argb(60, 255, 255, 255) : Color.argb(40, 0, 0, 0));
-        } else if (!zIsCurrentThemeDark) {
-            gradientDrawable.setColor(Color.argb((int) (f * 25.0f), 0, 0, 0));
-            gradientDrawable.setStroke(AndroidUtilities.dp(0.5f), Color.argb(20, 0, 0, 0));
+    static Drawable createGlassTabDrawable(Context ctx, boolean active, float f, int activeColor, int rippleColor) {
+        M3Palette pal = M3Palette.resolve(ctx);
+        int bg;
+        if (active) {
+            int alpha = Math.max(160, Math.min(255, (int) (f * 255.0f)));
+            bg = withAlpha(activeColor, alpha);
         } else {
-            gradientDrawable.setColor(Color.argb((int) (f * 35.0f), 255, 255, 255));
-            gradientDrawable.setStroke(AndroidUtilities.dp(0.5f), Color.argb(30, 255, 255, 255));
+            int alpha = Math.max(110, Math.min(235, (int) (f * 215.0f)));
+            bg = withAlpha(pal.surfaceContainerHigh, alpha);
         }
-        return gradientDrawable;
+        return createM3Ripple(bg, rippleColor, 999, 999, 0);
     }
 
     static void nukeTrendingFromAdapter(Object obj) {
@@ -1845,45 +2374,26 @@ public class Main {
         }
 
         View createEmptyOverlay(Context context) {
+            M3Palette pal = M3Palette.resolve(context);
             FrameLayout frameLayout = new FrameLayout(context);
-            frameLayout.setBackgroundColor(Theme.getColor(Theme.key_chat_emojiPanelBackground));
+            frameLayout.setBackgroundColor(pal.surface);
             frameLayout.setClickable(true);
-            LinearLayout linearLayout = new LinearLayout(context);
-            linearLayout.setOrientation(1);
-            linearLayout.setGravity(17);
-            TextView textView = new TextView(context);
-            textView.setText(Main.emptyIcon(this.mt));
-            textView.setTextSize(1, 48.0f);
-            textView.setGravity(17);
-            linearLayout.addView(textView, new LinearLayout.LayoutParams(-2, -2));
-            TextView textView2 = new TextView(context);
-            textView2.setText(Main.isRussian() ? ("\u0412 \u044d\u0442\u043e\u0439 \u043f\u0430\u043f\u043a\u0435 \u043d\u0435\u0442 " + Main.mediaLabel(this.mt)) : ("No " + Main.mediaLabelPlural(this.mt) + " in this folder"));
-            textView2.setTextSize(1, 15.0f);
-            textView2.setTextColor(Theme.getColor(Theme.key_chat_emojiPanelEmptyText));
-            textView2.setGravity(17);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
-            layoutParams.topMargin = AndroidUtilities.dp(12.0f);
-            linearLayout.addView(textView2, layoutParams);
-            TextView textView3 = new TextView(context);
-            textView3.setText(Main.isRussian() ? ("\u0417\u0430\u0436\u043c\u0438\u0442\u0435 " + Main.mediaLabelSingular(this.mt) + ", \u0447\u0442\u043e\u0431\u044b \u0434\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0441\u044e\u0434\u0430") : ("Long press a " + Main.mediaLabel(this.mt).toLowerCase() + " to add it here"));
-            textView3.setTextSize(1, 13.0f);
-            textView3.setTextColor(Theme.getColor(Theme.key_chat_emojiPanelEmptyText));
-            textView3.setAlpha(0.6f);
-            textView3.setGravity(17);
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
-            layoutParams2.topMargin = AndroidUtilities.dp(4.0f);
-            linearLayout.addView(textView3, layoutParams2);
-            frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-2, -2, 17));
+            frameLayout.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(24.0f));
+            LinearLayout card = Main.buildM3EmptyCard(context, this.mt);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+            frameLayout.addView(card, lp);
             return frameLayout;
         }
 
         View createFolderBar(Context context) {
+            M3Palette pal = M3Palette.resolve(context);
             FrameLayout frameLayout = new FrameLayout(context);
+            frameLayout.setElevation(0f);
             boolean zGlassEnabled = Main.glassEnabled();
             if (zGlassEnabled) {
-                frameLayout.setBackground(Main.createGlassBarDrawable(Main.glassAlpha()));
+                frameLayout.setBackground(Main.createGlassBarDrawable(context, Main.glassAlpha()));
             } else {
-                frameLayout.setBackgroundColor(Theme.getColor(Theme.key_chat_emojiPanelBackground));
+                frameLayout.setBackgroundColor(pal.surfaceContainerLow);
             }
             HorizontalScrollView horizontalScrollView = new HorizontalScrollView(context);
             this.tabsScrollView = horizontalScrollView;
@@ -1891,21 +2401,17 @@ public class Main {
             horizontalScrollView.setOverScrollMode(2);
             this.tabsContainer = new LinearLayout(context);
             this.tabsContainer.setOrientation(0);
-            this.tabsContainer.setGravity(16);
-            int iDp = AndroidUtilities.dp(6.0f);
-            int iDp2 = AndroidUtilities.dp(6.0f);
-            this.tabsContainer.setPadding(iDp, iDp2, iDp, iDp2);
+            this.tabsContainer.setGravity(Gravity.CENTER_VERTICAL);
+            int padH = AndroidUtilities.dp(8.0f);
+            int padV = AndroidUtilities.dp(6.0f);
+            this.tabsContainer.setPadding(padH, padV, padH, padV);
             horizontalScrollView.addView(this.tabsContainer, new FrameLayout.LayoutParams(-2, -1));
             frameLayout.addView(horizontalScrollView, new FrameLayout.LayoutParams(-1, -1));
             View view = new View(context);
             this.barDivider = view;
-            if (!zGlassEnabled) {
-                view.setBackgroundColor(Theme.getColor(Theme.key_divider));
-            } else {
-                view.setBackgroundColor(Theme.isCurrentThemeDark() ? Color.argb(40, 255, 255, 255) : Color.argb(25, 0, 0, 0));
-            }
+            view.setBackgroundColor(Main.withAlpha(pal.outlineVariant, pal.dark ? 72 : 96));
             FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-1, AndroidUtilities.dp(0.5f));
-            layoutParams.gravity = 80;
+            layoutParams.gravity = Gravity.BOTTOM;
             frameLayout.addView(view, layoutParams);
             return frameLayout;
         }
@@ -1914,18 +2420,16 @@ public class Main {
             if (this.folderBar == null) {
                 return;
             }
+            Context ctx = this.folderBar.getContext();
+            M3Palette pal = M3Palette.resolve(ctx);
             boolean zGlassEnabled = Main.glassEnabled();
             if (zGlassEnabled) {
-                this.folderBar.setBackground(Main.createGlassBarDrawable(Main.glassAlpha()));
+                this.folderBar.setBackground(Main.createGlassBarDrawable(ctx, Main.glassAlpha()));
             } else {
-                this.folderBar.setBackgroundColor(Theme.getColor(Theme.key_chat_emojiPanelBackground));
+                this.folderBar.setBackgroundColor(pal.surfaceContainerLow);
             }
             if (this.barDivider != null) {
-                if (!zGlassEnabled) {
-                    this.barDivider.setBackgroundColor(Theme.getColor(Theme.key_divider));
-                } else {
-                    this.barDivider.setBackgroundColor(Theme.isCurrentThemeDark() ? Color.argb(40, 255, 255, 255) : Color.argb(25, 0, 0, 0));
-                }
+                this.barDivider.setBackgroundColor(Main.withAlpha(pal.outlineVariant, pal.dark ? 72 : 96));
             }
         }
 
@@ -1968,31 +2472,31 @@ public class Main {
         }
 
         View createSettingsButton(Context context) {
+            M3Palette pal = M3Palette.resolve(context);
             FrameLayout frameLayout = new FrameLayout(context);
+            frameLayout.setElevation(0f);
             int iDp = AndroidUtilities.dp(32.0f);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(iDp, iDp);
-            layoutParams.setMargins(AndroidUtilities.dp(2.0f), 0, AndroidUtilities.dp(2.0f), 0);
+            layoutParams.setMargins(AndroidUtilities.dp(2.0f), 0, AndroidUtilities.dp(3.0f), 0);
             frameLayout.setLayoutParams(layoutParams);
+            Integer numTabBgColor = Main.tabBgColor();
+            Integer numTabTextColor = Main.tabTextColor();
+            int bg = numTabBgColor != null ? numTabBgColor.intValue() : pal.surfaceContainerHigh;
+            int fg = numTabTextColor != null ? numTabTextColor.intValue() : pal.onSurfaceVariant;
             if (Main.glassEnabled() && Main.glassTabs()) {
-                frameLayout.setBackground(Main.createGlassTabDrawable(true, Main.glassAlpha(), 10));
+                frameLayout.setBackground(Main.createGlassTabDrawable(context, false, Main.glassAlpha(), bg, Main.withAlpha(fg, 40)));
             } else {
-                GradientDrawable gradientDrawable = new GradientDrawable();
-                gradientDrawable.setShape(0);
-                gradientDrawable.setCornerRadius(AndroidUtilities.dp(10.0f));
-                Integer numTabBgColor = Main.tabBgColor();
-                gradientDrawable.setColor(numTabBgColor != null ? numTabBgColor.intValue() : Theme.getColor(Theme.key_chat_emojiPanelStickerPackSelectorLine));
-                frameLayout.setBackground(gradientDrawable);
+                frameLayout.setBackground(Main.createM3Ripple(bg, Main.withAlpha(fg, 40), 999, 999, 0));
             }
-            frameLayout.setForeground(Main.createRippleDrawable(0, 10));
             ImageView imageView = new ImageView(context);
             imageView.setImageResource(getDrawableRes("msg_settings"));
-            Integer numTabTextColor = Main.tabTextColor();
-            imageView.setColorFilter(numTabTextColor != null ? numTabTextColor.intValue() : -1, PorterDuff.Mode.SRC_ATOP);
-            imageView.setScaleType(ImageView.ScaleType.CENTER);
-            frameLayout.addView(imageView, new FrameLayout.LayoutParams(-1, -1, 17));
+            imageView.setColorFilter(fg, PorterDuff.Mode.SRC_IN);
+            imageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            frameLayout.addView(imageView, new FrameLayout.LayoutParams(AndroidUtilities.dp(18.0f), AndroidUtilities.dp(18.0f), Gravity.CENTER));
             frameLayout.setOnClickListener(new View.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.24
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     Main.pyOpenSettings();
                 }
             });
@@ -2000,31 +2504,31 @@ public class Main {
         }
 
         View createAddButton(Context context) {
+            M3Palette pal = M3Palette.resolve(context);
             FrameLayout frameLayout = new FrameLayout(context);
+            frameLayout.setElevation(0f);
             int iDp = AndroidUtilities.dp(32.0f);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(iDp, iDp);
-            layoutParams.setMargins(AndroidUtilities.dp(2.0f), 0, AndroidUtilities.dp(4.0f), 0);
+            layoutParams.setMargins(AndroidUtilities.dp(2.0f), 0, AndroidUtilities.dp(5.0f), 0);
             frameLayout.setLayoutParams(layoutParams);
+            Integer numTabBgColor = Main.tabBgColor();
+            Integer numTabTextColor = Main.tabTextColor();
+            int bg = numTabBgColor != null ? numTabBgColor.intValue() : pal.primaryContainer;
+            int fg = numTabTextColor != null ? numTabTextColor.intValue() : pal.onPrimaryContainer;
             if (Main.glassEnabled() && Main.glassTabs()) {
-                frameLayout.setBackground(Main.createGlassTabDrawable(true, Main.glassAlpha(), 10));
+                frameLayout.setBackground(Main.createGlassTabDrawable(context, true, Main.glassAlpha(), bg, Main.withAlpha(fg, 44)));
             } else {
-                GradientDrawable gradientDrawable = new GradientDrawable();
-                gradientDrawable.setShape(0);
-                gradientDrawable.setCornerRadius(AndroidUtilities.dp(10.0f));
-                Integer numTabBgColor = Main.tabBgColor();
-                gradientDrawable.setColor(numTabBgColor != null ? numTabBgColor.intValue() : Theme.getColor(Theme.key_chat_emojiPanelStickerPackSelectorLine));
-                frameLayout.setBackground(gradientDrawable);
+                frameLayout.setBackground(Main.createM3Ripple(bg, Main.withAlpha(fg, 44), 999, 999, 0));
             }
-            frameLayout.setForeground(Main.createRippleDrawable(0, 10));
             ImageView imageView = new ImageView(context);
             imageView.setImageResource(getDrawableRes("msg_add"));
-            Integer numTabTextColor = Main.tabTextColor();
-            imageView.setColorFilter(numTabTextColor != null ? numTabTextColor.intValue() : -1, PorterDuff.Mode.SRC_IN);
-            imageView.setScaleType(ImageView.ScaleType.CENTER);
-            frameLayout.addView(imageView, new FrameLayout.LayoutParams(-1, -1, 17));
+            imageView.setColorFilter(fg, PorterDuff.Mode.SRC_IN);
+            imageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            frameLayout.addView(imageView, new FrameLayout.LayoutParams(AndroidUtilities.dp(18.0f), AndroidUtilities.dp(18.0f), Gravity.CENTER));
             frameLayout.setOnClickListener(new View.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.11
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     FolderBarManager.this.m2x543d7213(view);
                 }
             });
@@ -2038,37 +2542,32 @@ public class Main {
 
         View createTab(Context context, final String str, final String str2) {
             FrameLayout frameLayout = new FrameLayout(context);
+            frameLayout.setElevation(0f);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, AndroidUtilities.dp(32.0f));
             layoutParams.setMargins(AndroidUtilities.dp(3.0f), 0, AndroidUtilities.dp(3.0f), 0);
             frameLayout.setLayoutParams(layoutParams);
             int iDp = AndroidUtilities.dp(14.0f);
             frameLayout.setPadding(iDp, 0, iDp, 0);
-            if (Main.glassEnabled() && Main.glassTabs()) {
-                frameLayout.setBackground(Main.createGlassTabDrawable(str.equals(this.activeFolderId), Main.glassAlpha(), 10));
-            } else {
-                GradientDrawable gradientDrawable = new GradientDrawable();
-                gradientDrawable.setShape(0);
-                gradientDrawable.setCornerRadius(AndroidUtilities.dp(10.0f));
-                frameLayout.setBackground(gradientDrawable);
-            }
-            frameLayout.setForeground(Main.createRippleDrawable(0, 10));
             TextView textView = new TextView(context);
             textView.setText(str2);
-            textView.setTextSize(1, 13.0f);
-            textView.setGravity(17);
+            textView.setAllCaps(false);
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.0f);
+            textView.setGravity(Gravity.CENTER);
             textView.setSingleLine(true);
             textView.setEllipsize(TextUtils.TruncateAt.END);
             textView.setTypeface(Typeface.DEFAULT_BOLD);
-            frameLayout.addView(textView, new FrameLayout.LayoutParams(-2, -1, 17));
+            frameLayout.addView(textView, new FrameLayout.LayoutParams(-2, -1, Gravity.CENTER));
             frameLayout.setOnClickListener(new View.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.14
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     FolderBarManager.this.m11xc6194476(str, view);
                 }
             });
             frameLayout.setOnLongClickListener(new View.OnLongClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.15
                 @Override // android.view.View.OnLongClickListener
                 public final boolean onLongClick(View view) {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     return FolderBarManager.this.m12x9a46237(str, str2, view);
                 }
             });
@@ -2088,41 +2587,36 @@ public class Main {
         }
 
         void updateSelection() {
-            int color = Theme.getColor(Theme.key_chat_emojiPanelStickerPackSelectorLine);
             Integer numTabBgColor = Main.tabBgColor();
             Integer numTabTextColor = Main.tabTextColor();
-            boolean z = Main.glassEnabled() && Main.glassTabs();
+            boolean zGlass = Main.glassEnabled() && Main.glassTabs();
+            float alpha = Main.glassAlpha();
             for (Map.Entry<String, View> entry : this.tabViews.entrySet()) {
                 String key = entry.getKey();
                 View value = entry.getValue();
                 if (value instanceof FrameLayout) {
+                    Context ctx = value.getContext();
+                    M3Palette pal = M3Palette.resolve(ctx);
+                    boolean active = key.equals(this.activeFolderId);
                     TextView textView = (TextView) ((FrameLayout) value).getChildAt(0);
-                    if (z) {
-                        value.setBackground(Main.createGlassTabDrawable(key.equals(this.activeFolderId), Main.glassAlpha(), 10));
-                        if (numTabTextColor != null) {
-                            textView.setTextColor(numTabTextColor.intValue());
-                        } else if (key.equals(this.activeFolderId)) {
-                            textView.setTextColor(-1);
-                        } else {
-                            textView.setTextColor(Theme.getColor(Theme.key_chat_emojiPanelIcon));
-                        }
+
+                    int activeBg = numTabBgColor != null ? numTabBgColor.intValue() : pal.primaryContainer;
+                    int inactiveBg = pal.surfaceContainerHigh;
+                    int fg;
+                    if (numTabTextColor != null) {
+                        fg = numTabTextColor.intValue();
+                    } else if (active) {
+                        fg = numTabBgColor != null ? 0xFFFFFFFF : pal.onPrimaryContainer;
                     } else {
-                        try {
-                            GradientDrawable gradientDrawable = (GradientDrawable) value.getBackground();
-                            if (numTabBgColor != null) {
-                                gradientDrawable.setColor(numTabBgColor.intValue());
-                            } else {
-                                gradientDrawable.setColor(key.equals(this.activeFolderId) ? color : 0);
-                            }
-                            if (numTabTextColor != null) {
-                                textView.setTextColor(numTabTextColor.intValue());
-                            } else if (key.equals(this.activeFolderId)) {
-                                textView.setTextColor(-1);
-                            } else {
-                                textView.setTextColor(Theme.getColor(Theme.key_chat_emojiPanelIcon));
-                            }
-                        } catch (Throwable th) {
-                        }
+                        fg = pal.onSurfaceVariant;
+                    }
+                    textView.setTextColor(fg);
+
+                    int ripple = Main.withAlpha(fg, 40);
+                    if (zGlass) {
+                        value.setBackground(Main.createGlassTabDrawable(ctx, active, alpha, activeBg, ripple));
+                    } else {
+                        value.setBackground(Main.createM3Ripple(active ? activeBg : inactiveBg, ripple, 999, 999, 0));
                     }
                 }
             }
@@ -2144,43 +2638,47 @@ public class Main {
             }
             ArrayList<String> arrayListOrderedTabs = Main.orderedTabs(this.mt);
             int iIndexOf = arrayListOrderedTabs.indexOf(str);
-            ArrayList arrayList = new ArrayList();
-            final ArrayList arrayList2 = new ArrayList();
+            ArrayList<String> labels = new ArrayList<>();
+            final ArrayList<String> actions = new ArrayList<>();
+            ArrayList<Integer> icons = new ArrayList<>();
             if (iIndexOf > 0) {
-                arrayList.add(Main.tr("\u2b06\ufe0f  \u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u0432\u043b\u0435\u0432\u043e", "\u2b06\ufe0f  Move left"));
-                arrayList2.add("up");
+                labels.add(Main.tr("\u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u0432\u043b\u0435\u0432\u043e", "Move left"));
+                actions.add("up");
+                icons.add(Integer.valueOf(Main.getDrawableRes("msg_arrow_back")));
             }
             if (iIndexOf >= 0 && iIndexOf < arrayListOrderedTabs.size() - 1) {
-                arrayList.add(Main.tr("\u2b07\ufe0f  \u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u0432\u043f\u0440\u0430\u0432\u043e", "\u2b07\ufe0f  Move right"));
-                arrayList2.add("down");
+                labels.add(Main.tr("\u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u0432\u043f\u0440\u0430\u0432\u043e", "Move right"));
+                actions.add("down");
+                icons.add(Integer.valueOf(Main.getDrawableRes("msg_arrow_forward")));
             }
-            arrayList.add(Main.tr("\u270f\ufe0f  \u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "\u270f\ufe0f  Rename"));
-            arrayList2.add("rename");
+            labels.add(Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "Rename"));
+            actions.add("rename");
+            icons.add(Integer.valueOf(Main.getDrawableRes("msg_edit")));
             if ("all".equals(str)) {
                 if (!Main.getAllTabHidden(this.mt)) {
-                    arrayList.add("\ud83d\udeab  Hide");
-                    arrayList2.add("hide");
+                    labels.add(Main.tr("\u0421\u043a\u0440\u044b\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443", "Hide tab"));
+                    actions.add("hide");
+                    icons.add(Integer.valueOf(Main.getDrawableRes("msg_invisible")));
                 }
             } else {
-                arrayList.add(Main.tr("\ud83d\uddd1  \u0423\u0434\u0430\u043b\u0438\u0442\u044c", "\ud83d\uddd1  Delete"));
-                arrayList2.add("delete");
+                labels.add(Main.tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c", "Delete"));
+                actions.add("delete");
+                icons.add(Integer.valueOf(Main.getDrawableRes("msg_delete")));
             }
-            new AlertDialog.Builder(activity).setTitle(str2).setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.25
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i) {
-                    FolderBarManager.this.m21x91675f4f(arrayList2, str, str2, dialogInterface, i);
+            Set<String> destructive = new HashSet<>();
+            destructive.add("delete");
+            Main.showM3ActionMenuDialog(activity, str2, null, labels, actions, icons, destructive, new Main.OnActionSelected() {
+                @Override
+                public void onSelect(String action) {
+                    int idx = actions.indexOf(action);
+                    if (idx >= 0) {
+                        FolderBarManager.this.handleTabContextAction(action, str, str2);
+                    }
                 }
-            }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.26
-                public final void onClick(AlertDialog alertDialog, int i) {
-                    alertDialog.dismiss();
-                }
-            }).show();
+            });
         }
 
-        /* JADX INFO: renamed from: lambda$showTabContextMenu$8$com-maxplugins-mediafolders-Main$FolderBarManager, reason: not valid java name */
-        /* synthetic */ void m21x91675f4f(List list, String str, String str2, DialogInterface dialogInterface, int i) {
-            dialogInterface.dismiss();
-            String str3 = (String) list.get(i);
+        void handleTabContextAction(String str3, String str, String str2) {
             if ("up".equals(str3) || "down".equals(str3)) {
                 int i2 = "up".equals(str3) ? -1 : 1;
                 ArrayList<String> arrayListOrderedTabs = Main.orderedTabs(this.mt);
@@ -2222,43 +2720,14 @@ public class Main {
             if (activity == null) {
                 return;
             }
-            final EditText editText = new EditText(activity);
-            editText.setHint(Main.tr("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043f\u0430\u043f\u043a\u0438", "Folder name"));
-            editText.setTextSize(1, 16.0f);
-            editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-            editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
-            editText.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f));
-            editText.setSingleLine(true);
-            GradientDrawable gradientDrawable = new GradientDrawable();
-            gradientDrawable.setShape(0);
-            gradientDrawable.setCornerRadius(AndroidUtilities.dp(12.0f));
-            gradientDrawable.setColor(Theme.getColor(Theme.key_dialogBackground));
-            gradientDrawable.setStroke(AndroidUtilities.dp(1.0f), Theme.getColor(Theme.key_divider));
-            editText.setBackground(gradientDrawable);
-            FrameLayout frameLayout = new FrameLayout(activity);
-            frameLayout.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(8.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(4.0f));
-            frameLayout.addView(editText, new FrameLayout.LayoutParams(-1, -2));
-            AlertDialog alertDialogCreate = new AlertDialog.Builder(activity).setTitle(Main.isRussian() ? ("\u041d\u043e\u0432\u0430\u044f \u043f\u0430\u043f\u043a\u0430 " + Main.mediaLabel(str)) : ("New " + Main.mediaLabel(str) + " Folder")).setView(frameLayout).setPositiveButton(Main.tr("\u0421\u043e\u0437\u0434\u0430\u0442\u044c", "Create"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.12
-                public final void onClick(AlertDialog alertDialog, int i) {
-                    FolderBarManager.this.m17x2462063f(str, editText, alertDialog, i);
+            String title = Main.isRussian() ? ("\u041d\u043e\u0432\u0430\u044f \u043f\u0430\u043f\u043a\u0430 " + Main.mediaLabel(str)) : ("New " + Main.mediaLabel(str) + " Folder");
+            String hint = Main.tr("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043f\u0430\u043f\u043a\u0438", "Folder name");
+            Main.showM3InputDialog(activity, title, null, "", hint, Main.tr("\u0421\u043e\u0437\u0434\u0430\u0442\u044c", "Create"), new Main.OnTextConfirm() {
+                @Override
+                public void onConfirm(String text) {
+                    createFolder(str, text);
                 }
-            }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.13
-                public final void onClick(AlertDialog alertDialog, int i) {
-                    alertDialog.dismiss();
-                }
-            }).create();
-            alertDialogCreate.show();
-            try {
-                alertDialogCreate.getWindow().setSoftInputMode(36);
-                editText.requestFocus();
-            } catch (Throwable th) {
-            }
-        }
-
-        /* JADX INFO: renamed from: lambda$showCreateFolderDialog$10$com-maxplugins-mediafolders-Main$FolderBarManager, reason: not valid java name */
-        /* synthetic */ void m17x2462063f(String str, EditText editText, AlertDialog alertDialog, int i) {
-            createFolder(str, String.valueOf(editText.getText()).trim());
-            alertDialog.dismiss();
+            });
         }
 
         void createFolder(final String str, String str2) {
@@ -2289,19 +2758,21 @@ public class Main {
         }
 
         View createCustomContent(Context context) {
+            M3Palette pal = M3Palette.resolve(context);
             LinearLayout linearLayout = new LinearLayout(context);
             linearLayout.setOrientation(1);
-            linearLayout.setBackgroundColor(Theme.getColor(Theme.key_chat_emojiPanelBackground));
+            linearLayout.setBackgroundColor(pal.surface);
             HorizontalScrollView horizontalScrollView = new HorizontalScrollView(context);
             horizontalScrollView.setHorizontalScrollBarEnabled(false);
             horizontalScrollView.setOverScrollMode(2);
             this.subTabsContainer = new LinearLayout(context);
             this.subTabsContainer.setOrientation(0);
-            this.subTabsContainer.setGravity(16);
-            int iDp = AndroidUtilities.dp(4.0f);
-            this.subTabsContainer.setPadding(iDp, iDp, iDp, iDp);
-            horizontalScrollView.addView(this.subTabsContainer, new LinearLayout.LayoutParams(-2, -2));
-            linearLayout.addView(horizontalScrollView, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(36.0f)));
+            this.subTabsContainer.setGravity(Gravity.CENTER_VERTICAL);
+            int padH = AndroidUtilities.dp(8.0f);
+            int padV = AndroidUtilities.dp(4.0f);
+            this.subTabsContainer.setPadding(padH, padV, padH, padV);
+            horizontalScrollView.addView(this.subTabsContainer, new LinearLayout.LayoutParams(-2, -1));
+            linearLayout.addView(horizontalScrollView, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(40.0f)));
             ScrollView scrollView = new ScrollView(context);
             scrollView.setFillViewport(true);
             this.customGrid = new LinearLayout(context);
@@ -2326,7 +2797,7 @@ public class Main {
             }
             this.subTabsContainer.setVisibility(0);
             this.subTabsContainer.addView(createAddPackButton(context));
-            this.subTabsContainer.addView(createSubTab(context, "custom", "Added"));
+            this.subTabsContainer.addView(createSubTab(context, "custom", Main.tr("\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u0435", "Added")));
             for (int i = 0; i < jSONArrayOptJSONArray.length(); i++) {
                 JSONObject jSONObjectOptJSONObject = jSONArrayOptJSONArray.optJSONObject(i);
                 if (jSONObjectOptJSONObject != null) {
@@ -2336,25 +2807,27 @@ public class Main {
         }
 
         View createAddPackButton(Context context) {
+            M3Palette pal = M3Palette.resolve(context);
             FrameLayout frameLayout = new FrameLayout(context);
+            frameLayout.setElevation(0f);
             int iDp = AndroidUtilities.dp(28.0f);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(iDp, iDp);
-            layoutParams.setMargins(AndroidUtilities.dp(3.0f), 0, AndroidUtilities.dp(3.0f), 0);
+            layoutParams.setMargins(AndroidUtilities.dp(2.0f), 0, AndroidUtilities.dp(5.0f), 0);
             frameLayout.setLayoutParams(layoutParams);
-            GradientDrawable gradientDrawable = new GradientDrawable();
-            gradientDrawable.setShape(0);
-            gradientDrawable.setCornerRadius(AndroidUtilities.dp(8.0f));
-            gradientDrawable.setColor(Theme.getColor(Theme.key_chat_emojiPanelStickerPackSelectorLine));
-            frameLayout.setBackground(gradientDrawable);
-            frameLayout.setForeground(Main.createRippleDrawable(0, 8));
+            Integer numSubtabBgColor = Main.subtabBgColor();
+            Integer numSubtabTextColor = Main.subtabTextColor();
+            int bg = numSubtabBgColor != null ? numSubtabBgColor.intValue() : pal.primaryContainer;
+            int fg = numSubtabTextColor != null ? numSubtabTextColor.intValue() : pal.onPrimaryContainer;
+            frameLayout.setBackground(Main.createM3Ripple(bg, Main.withAlpha(fg, 44), 999, 999, 0));
             ImageView imageView = new ImageView(context);
             imageView.setImageResource(getDrawableRes("msg_add"));
-            imageView.setColorFilter(-1, PorterDuff.Mode.SRC_ATOP);
-            imageView.setScaleType(ImageView.ScaleType.CENTER);
-            frameLayout.addView(imageView, new FrameLayout.LayoutParams(-1, -1, 17));
+            imageView.setColorFilter(fg, PorterDuff.Mode.SRC_IN);
+            imageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            frameLayout.addView(imageView, new FrameLayout.LayoutParams(AndroidUtilities.dp(16.0f), AndroidUtilities.dp(16.0f), Gravity.CENTER));
             frameLayout.setOnClickListener(new View.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.8
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     FolderBarManager.this.m3x341ed7b(view);
                 }
             });
@@ -2377,55 +2850,116 @@ public class Main {
             String str2 = Main.E;
             String str3 = Main.S;
             if (zIsEmpty) {
-                StringBuilder sbAppend = new StringBuilder().append("No ");
                 if (Main.S.equals(this.mt)) {
                     str2 = Main.S;
                 }
-                Main.bulletinError(Main.isRussian() ? ("\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043e \u043d\u0430\u0431\u043e\u0440\u043e\u0432: " + str2) : (str2 + " packs installed"));
+                Main.bulletinError(Main.isRussian() ? ("\u041d\u0435\u0442 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u043d\u0430\u0431\u043e\u0440\u043e\u0432: " + str2) : ("No " + str2 + " packs installed"));
                 return;
             }
             JSONObject jSONObjectFindFolder = Main.findFolder(this.mt, str);
-            HashSet hashSet = new HashSet();
+            final HashSet<String> addedIds = new HashSet<>();
             if (jSONObjectFindFolder != null && jSONObjectFindFolder.optJSONArray("packs") != null) {
                 JSONArray jSONArrayOptJSONArray = jSONObjectFindFolder.optJSONArray("packs");
                 for (int i = 0; i < jSONArrayOptJSONArray.length(); i++) {
                     JSONObject jSONObjectOptJSONObject = jSONArrayOptJSONArray.optJSONObject(i);
                     if (jSONObjectOptJSONObject != null) {
-                        hashSet.add(jSONObjectOptJSONObject.optString("id"));
+                        addedIds.add(jSONObjectOptJSONObject.optString("id"));
                     }
                 }
             }
-            ArrayList arrayList = new ArrayList();
-            for (Map<String, Object> map : listInstalledPacks) {
-                if (hashSet.contains(String.valueOf(map.get("id")))) {
-                    arrayList.add("\u2705  " + map.get("name") + " (" + map.get("count") + ")");
-                } else {
-                    arrayList.add("\u2b1c  " + map.get("name") + " (" + map.get("count") + ")");
-                }
-                str2 = str2;
+            String packTypeLabel = Main.S.equals(this.mt) ? str3 : str2;
+            String title = Main.isRussian() ? ("\u041d\u0430\u0431\u043e\u0440\u044b " + Main.mediaLabel(this.mt)) : (packTypeLabel.substring(0, 1).toUpperCase() + packTypeLabel.substring(1) + " packs");
+            M3Palette pal = M3Palette.resolve(activity);
+            LinearLayout card = Main.createM3DialogCard(activity, pal, title, Main.tr("\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u043d\u0430\u0431\u043e\u0440, \u0447\u0442\u043e\u0431\u044b \u0434\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0438\u043b\u0438 \u0443\u0431\u0440\u0430\u0442\u044c \u0435\u0433\u043e", "Tap a pack to add or remove it"));
+
+            ScrollView sv = new ScrollView(activity);
+            sv.setVerticalScrollBarEnabled(false);
+            LinearLayout listLayout = new LinearLayout(activity);
+            listLayout.setOrientation(LinearLayout.VERTICAL);
+            sv.addView(listLayout, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            int maxListH = Math.min(AndroidUtilities.dp(360), (int) (AndroidUtilities.displaySize.y * 0.52f));
+            LinearLayout.LayoutParams svLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, listInstalledPacks.size() > 6 ? maxListH : ViewGroup.LayoutParams.WRAP_CONTENT);
+            svLp.bottomMargin = AndroidUtilities.dp(14);
+            card.addView(sv, svLp);
+
+            final Dialog dialog = Main.buildM3Dialog(activity, card);
+
+            int count = listInstalledPacks.size();
+            for (int i = 0; i < count; i++) {
+                final int idx = i;
+                Map<String, Object> map = listInstalledPacks.get(i);
+                boolean isAdded = addedIds.contains(String.valueOf(map.get("id")));
+                float topR = (i == 0) ? 20f : 6f;
+                float botR = (i == count - 1) ? 20f : 6f;
+
+                LinearLayout row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinimumHeight(AndroidUtilities.dp(56));
+                row.setElevation(0f);
+                row.setBackground(Main.createM3Ripple(pal.surfaceContainerHigh, Main.withAlpha(pal.onSurface, 28), topR, botR, 0));
+                row.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+                row.setClickable(true);
+                row.setFocusable(true);
+
+                LinearLayout textCol = new LinearLayout(activity);
+                textCol.setOrientation(LinearLayout.VERTICAL);
+
+                TextView nameTv = new TextView(activity);
+                nameTv.setText(String.valueOf(map.get("name")));
+                nameTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+                nameTv.setTypeface(Typeface.DEFAULT_BOLD);
+                nameTv.setTextColor(pal.onSurface);
+                nameTv.setSingleLine(true);
+                nameTv.setEllipsize(TextUtils.TruncateAt.END);
+                textCol.addView(nameTv);
+
+                TextView countTv = new TextView(activity);
+                countTv.setText(String.valueOf(map.get("count")) + " " + Main.mediaLabelPlural(this.mt).toLowerCase());
+                countTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+                countTv.setTextColor(pal.onSurfaceVariant);
+                countTv.setSingleLine(true);
+                textCol.addView(countTv);
+
+                LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+                tLp.rightMargin = AndroidUtilities.dp(10);
+                row.addView(textCol, tLp);
+                row.addView(Main.createM3SwitchView(activity, pal, isAdded));
+
+                row.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                        dialog.dismiss();
+                        FolderBarManager.this.togglePackInFolder(listInstalledPacks, str, idx);
+                    }
+                });
+
+                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rLp.bottomMargin = AndroidUtilities.dp(i == count - 1 ? 0 : 3);
+                listLayout.addView(row, rLp);
             }
-            String str4 = str2;
-            AlertDialog.Builder builder = new AlertDialog.Builder(activity);
-            StringBuilder sbAppend2 = new StringBuilder().append("Add ");
-            if (!Main.S.equals(this.mt)) {
-                str3 = str4;
-            }
-            builder.setTitle(Main.isRussian() ? ("\u041d\u0430\u0431\u043e\u0440 " + str3) : (str3 + " pack")).setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.35
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i2) {
-                    FolderBarManager.this.m16xe9ff7e7(listInstalledPacks, str, dialogInterface, i2);
+
+            LinearLayout footer = new LinearLayout(activity);
+            footer.setOrientation(LinearLayout.HORIZONTAL);
+            footer.setGravity(Gravity.END);
+            TextView cancelBtn = Main.createM3PillButton(activity, Main.tr("\u0417\u0430\u043a\u0440\u044b\u0442\u044c", "Close"), pal.surfaceContainerHigh, pal.onSurface);
+            cancelBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    dialog.dismiss();
                 }
-            }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.36
-                public final void onClick(AlertDialog alertDialog, int i2) {
-                    alertDialog.dismiss();
-                }
-            }).show();
+            });
+            footer.addView(cancelBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            card.addView(footer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            dialog.show();
         }
 
-        /* JADX INFO: renamed from: lambda$showAddPackDialog$14$com-maxplugins-mediafolders-Main$FolderBarManager, reason: not valid java name */
-        /* synthetic */ void m16xe9ff7e7(List list, String str, DialogInterface dialogInterface, int i) {
-            dialogInterface.dismiss();
-            Map<String, Object> map = (Map) list.get(i);
+        void togglePackInFolder(List<Map<String, Object>> list, String str, int i) {
+            Map<String, Object> map = list.get(i);
             JSONArray jSONArrayFolders = Main.folders(this.mt);
             int i2 = 0;
             for (int i3 = 0; i3 < jSONArrayFolders.length(); i3++) {
@@ -2475,115 +3009,98 @@ public class Main {
             if (activity == null) {
                 return;
             }
-            final EditText editText = new EditText(activity);
-            editText.setText(String.valueOf(map.get("name")));
-            editText.setHint(Main.tr("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0434\u043b\u044f \u0432\u043a\u043b\u0430\u0434\u043a\u0438 \u043d\u0430\u0431\u043e\u0440\u0430", "Name for this pack tab"));
-            editText.setTextSize(1, 16.0f);
-            editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-            editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
-            editText.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f));
-            editText.setSingleLine(true);
-            editText.setSelection(String.valueOf(map.get("name")).length());
-            GradientDrawable gradientDrawable = new GradientDrawable();
-            gradientDrawable.setShape(0);
-            gradientDrawable.setCornerRadius(AndroidUtilities.dp(12.0f));
-            gradientDrawable.setColor(Theme.getColor(Theme.key_dialogBackground));
-            gradientDrawable.setStroke(AndroidUtilities.dp(1.0f), Theme.getColor(Theme.key_divider));
-            editText.setBackground(gradientDrawable);
-            FrameLayout frameLayout = new FrameLayout(activity);
-            frameLayout.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(8.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(4.0f));
-            frameLayout.addView(editText, new FrameLayout.LayoutParams(-1, -2));
-            new AlertDialog.Builder(activity).setTitle(Main.tr("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043d\u0430\u0431\u043e\u0440\u0430", "Pack name")).setView(frameLayout).setPositiveButton(Main.tr("\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c", "Add"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.16
-                public final void onClick(AlertDialog alertDialog, int i) {
-                    FolderBarManager.this.m14x7e3ad7ec(editText, map, str, str2, alertDialog, i);
-                }
-            }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.17
-                public final void onClick(AlertDialog alertDialog, int i) {
-                    alertDialog.dismiss();
-                }
-            }).show();
-        }
-
-        /* JADX INFO: renamed from: lambda$promptPackName$16$com-maxplugins-mediafolders-Main$FolderBarManager, reason: not valid java name */
-        /* synthetic */ void m14x7e3ad7ec(EditText editText, Map map, String str, String str2, AlertDialog alertDialog, int i) {
-            String strTrim = String.valueOf(editText.getText()).trim();
-            if (strTrim.isEmpty()) {
-                strTrim = String.valueOf(map.get("name"));
-            }
-            JSONArray jSONArrayFolders = Main.folders(str);
-            for (int i2 = 0; i2 < jSONArrayFolders.length(); i2++) {
-                JSONObject jSONObjectOptJSONObject = jSONArrayFolders.optJSONObject(i2);
-                if (jSONObjectOptJSONObject != null && str2.equals(jSONObjectOptJSONObject.optString("id"))) {
-                    JSONArray jSONArrayOptJSONArray = jSONObjectOptJSONObject.optJSONArray("packs");
-                    if (jSONArrayOptJSONArray == null) {
-                        jSONArrayOptJSONArray = new JSONArray();
-                    }
-                    JSONObject jSONObject = new JSONObject();
-                    try {
-                        jSONObject.put("id", String.valueOf(map.get("id")));
-                        jSONObject.put("name", strTrim);
-                    } catch (Throwable th) {
-                    }
-                    jSONArrayOptJSONArray.put(jSONObject);
-                    try {
-                        jSONObjectOptJSONObject.put("packs", jSONArrayOptJSONArray);
-                        break;
-                    } catch (Throwable th2) {
-                        break;
+            String initial = String.valueOf(map.get("name"));
+            Main.showM3InputDialog(
+                activity,
+                Main.tr("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043d\u0430\u0431\u043e\u0440\u0430", "Pack name"),
+                null,
+                initial,
+                Main.tr("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0434\u043b\u044f \u0432\u043a\u043b\u0430\u0434\u043a\u0438 \u043d\u0430\u0431\u043e\u0440\u0430", "Name for this pack tab"),
+                Main.tr("\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c", "Add"),
+                new Main.OnTextConfirm() {
+                    @Override
+                    public void onConfirm(String text) {
+                        String strTrim = text;
+                        if (strTrim == null || strTrim.isEmpty()) {
+                            strTrim = String.valueOf(map.get("name"));
+                        }
+                        JSONArray jSONArrayFolders = Main.folders(str);
+                        for (int i2 = 0; i2 < jSONArrayFolders.length(); i2++) {
+                            JSONObject jSONObjectOptJSONObject = jSONArrayFolders.optJSONObject(i2);
+                            if (jSONObjectOptJSONObject != null && str2.equals(jSONObjectOptJSONObject.optString("id"))) {
+                                JSONArray jSONArrayOptJSONArray = jSONObjectOptJSONObject.optJSONArray("packs");
+                                if (jSONArrayOptJSONArray == null) {
+                                    jSONArrayOptJSONArray = new JSONArray();
+                                }
+                                JSONObject jSONObject = new JSONObject();
+                                try {
+                                    jSONObject.put("id", String.valueOf(map.get("id")));
+                                    jSONObject.put("name", strTrim);
+                                } catch (Throwable th) {
+                                }
+                                jSONArrayOptJSONArray.put(jSONObject);
+                                try {
+                                    jSONObjectOptJSONObject.put("packs", jSONArrayOptJSONArray);
+                                    break;
+                                } catch (Throwable th2) {
+                                    break;
+                                }
+                            }
+                        }
+                        Main.saveFolders(str, jSONArrayFolders);
+                        Main.bulletinSuccess(Main.isRussian() ? ("\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e \"" + strTrim + "\"") : ("Added \"" + strTrim + "\""));
+                        applyFolderFilter();
                     }
                 }
-            }
-            Main.saveFolders(str, jSONArrayFolders);
-            Main.bulletinSuccess(Main.isRussian() ? ("\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e \"" + strTrim + "\"") : ("Added \"" + strTrim + "\""));
-            applyFolderFilter();
-            alertDialog.dismiss();
+            );
         }
 
         View createSubTab(Context context, final String str, final String str2) {
+            M3Palette pal = M3Palette.resolve(context);
             FrameLayout frameLayout = new FrameLayout(context);
+            frameLayout.setElevation(0f);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, AndroidUtilities.dp(28.0f));
             layoutParams.setMargins(AndroidUtilities.dp(3.0f), 0, AndroidUtilities.dp(3.0f), 0);
             frameLayout.setLayoutParams(layoutParams);
-            int iDp = AndroidUtilities.dp(10.0f);
+            int iDp = AndroidUtilities.dp(12.0f);
             frameLayout.setPadding(iDp, 0, iDp, 0);
-            GradientDrawable gradientDrawable = new GradientDrawable();
-            gradientDrawable.setShape(0);
-            gradientDrawable.setCornerRadius(AndroidUtilities.dp(8.0f));
             boolean zEquals = str.equals(this.activeSubTab);
             Integer numSubtabBgColor = Main.subtabBgColor();
             Integer numSubtabTextColor = Main.subtabTextColor();
-            if (zEquals) {
-                gradientDrawable.setColor(numSubtabBgColor != null ? numSubtabBgColor.intValue() : Theme.getColor(Theme.key_chat_emojiPanelStickerPackSelectorLine));
+            int bg = zEquals
+                ? (numSubtabBgColor != null ? numSubtabBgColor.intValue() : pal.secondaryContainer)
+                : pal.surfaceContainerHigh;
+            int fg;
+            if (numSubtabTextColor != null) {
+                fg = numSubtabTextColor.intValue();
+            } else if (zEquals) {
+                fg = numSubtabBgColor != null ? 0xFFFFFFFF : pal.onSecondaryContainer;
             } else {
-                gradientDrawable.setColor(0);
+                fg = pal.onSurfaceVariant;
             }
-            frameLayout.setBackground(gradientDrawable);
-            frameLayout.setForeground(Main.createRippleDrawable(0, 8));
+            frameLayout.setBackground(Main.createM3Ripple(bg, Main.withAlpha(fg, 40), 999, 999, 0));
             TextView textView = new TextView(context);
             textView.setText(str2);
-            textView.setTextSize(1, 12.0f);
-            textView.setGravity(17);
+            textView.setAllCaps(false);
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.0f);
+            textView.setGravity(Gravity.CENTER);
             textView.setSingleLine(true);
             textView.setEllipsize(TextUtils.TruncateAt.END);
             textView.setMaxWidth(AndroidUtilities.dp(120.0f));
             textView.setTypeface(Typeface.DEFAULT_BOLD);
-            if (numSubtabTextColor != null) {
-                textView.setTextColor(numSubtabTextColor.intValue());
-            } else if (zEquals) {
-                textView.setTextColor(-1);
-            } else {
-                textView.setTextColor(Theme.getColor(Theme.key_chat_emojiPanelIcon));
-            }
-            frameLayout.addView(textView, new FrameLayout.LayoutParams(-2, -1, 17));
+            textView.setTextColor(fg);
+            frameLayout.addView(textView, new FrameLayout.LayoutParams(-2, -1, Gravity.CENTER));
             frameLayout.setOnClickListener(new View.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.6
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     FolderBarManager.this.m9xa1b7b845(str, view);
                 }
             });
             frameLayout.setOnLongClickListener(new View.OnLongClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.7
                 @Override // android.view.View.OnLongClickListener
                 public final boolean onLongClick(View view) {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     return FolderBarManager.this.m10xe542d606(str, str2, view);
                 }
             });
@@ -2626,37 +3143,38 @@ public class Main {
                     i++;
                 }
             }
-            ArrayList arrayList = new ArrayList();
+            ArrayList<String> labels = new ArrayList<>();
             int i2 = i;
-            final ArrayList arrayList2 = new ArrayList();
+            final ArrayList<String> actions = new ArrayList<>();
+            ArrayList<Integer> icons = new ArrayList<>();
             if (i2 > 0) {
-                arrayList.add(Main.tr("\u2b06\ufe0f  \u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u0432\u043b\u0435\u0432\u043e", "\u2b06\ufe0f  Move left"));
-                arrayList2.add("left");
+                labels.add(Main.tr("\u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u0432\u043b\u0435\u0432\u043e", "Move left"));
+                actions.add("left");
+                icons.add(Integer.valueOf(Main.getDrawableRes("msg_arrow_back")));
             }
             if (i2 >= 0 && i2 < jSONArrayOptJSONArray.length() - 1) {
-                arrayList.add(Main.tr("\u2b07\ufe0f  \u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u0432\u043f\u0440\u0430\u0432\u043e", "\u2b07\ufe0f  Move right"));
-                arrayList2.add("right");
+                labels.add(Main.tr("\u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u0432\u043f\u0440\u0430\u0432\u043e", "Move right"));
+                actions.add("right");
+                icons.add(Integer.valueOf(Main.getDrawableRes("msg_arrow_forward")));
             }
-            arrayList.add(Main.tr("\u270f\ufe0f  \u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "\u270f\ufe0f  Rename"));
-            arrayList2.add("rename");
-            arrayList.add(Main.tr("\ud83d\uddd1  \u0423\u0434\u0430\u043b\u0438\u0442\u044c", "\ud83d\uddd1  Remove"));
-            arrayList2.add("delete");
-            new AlertDialog.Builder(activity).setTitle(str2).setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.32
-                @Override // android.content.DialogInterface.OnClickListener
-                public final void onClick(DialogInterface dialogInterface, int i3) {
-                    FolderBarManager.this.m20x5f46bab(arrayList2, str3, str, str2, dialogInterface, i3);
+            labels.add(Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "Rename"));
+            actions.add("rename");
+            icons.add(Integer.valueOf(Main.getDrawableRes("msg_edit")));
+            labels.add(Main.tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c", "Remove"));
+            actions.add("delete");
+            icons.add(Integer.valueOf(Main.getDrawableRes("msg_delete")));
+
+            Set<String> destructive = new HashSet<>();
+            destructive.add("delete");
+            Main.showM3ActionMenuDialog(activity, str2, null, labels, actions, icons, destructive, new Main.OnActionSelected() {
+                @Override
+                public void onSelect(String action) {
+                    FolderBarManager.this.handleSubTabContextAction(action, str3, str, str2);
                 }
-            }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.33
-                public final void onClick(AlertDialog alertDialog, int i3) {
-                    alertDialog.dismiss();
-                }
-            }).show();
+            });
         }
 
-        /* JADX INFO: renamed from: lambda$showSubTabContextMenu$20$com-maxplugins-mediafolders-Main$FolderBarManager, reason: not valid java name */
-        /* synthetic */ void m20x5f46bab(List list, String str, String str2, String str3, DialogInterface dialogInterface, int i) {
-            dialogInterface.dismiss();
-            String str4 = (String) list.get(i);
+        void handleSubTabContextAction(String str4, String str, String str2, String str3) {
             JSONArray jSONArrayFolders = Main.folders(this.mt);
             int i2 = 0;
             for (int i3 = 0; i3 < jSONArrayFolders.length(); i3++) {
@@ -2727,64 +3245,45 @@ public class Main {
             if (activity == null) {
                 return;
             }
-            final EditText editText = new EditText(activity);
-            editText.setText(str4);
-            editText.setTextSize(1, 16.0f);
-            editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-            editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
-            editText.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f));
-            editText.setSingleLine(true);
-            editText.setSelection(str4.length());
-            GradientDrawable gradientDrawable = new GradientDrawable();
-            gradientDrawable.setShape(0);
-            gradientDrawable.setCornerRadius(AndroidUtilities.dp(12.0f));
-            gradientDrawable.setColor(Theme.getColor(Theme.key_dialogBackground));
-            gradientDrawable.setStroke(AndroidUtilities.dp(1.0f), Theme.getColor(Theme.key_divider));
-            editText.setBackground(gradientDrawable);
-            FrameLayout frameLayout = new FrameLayout(activity);
-            frameLayout.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(8.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(4.0f));
-            frameLayout.addView(editText, new FrameLayout.LayoutParams(-1, -2));
-            new AlertDialog.Builder(activity).setTitle(Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "Rename")).setView(frameLayout).setPositiveButton(Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "Rename"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.29
-                public final void onClick(AlertDialog alertDialog, int i) {
-                    FolderBarManager.this.m19x36cb4393(editText, str, str2, str3, alertDialog, i);
-                }
-            }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.30
-                public final void onClick(AlertDialog alertDialog, int i) {
-                    alertDialog.dismiss();
-                }
-            }).show();
-        }
-
-        /* JADX INFO: renamed from: lambda$showRenamePackDialog$22$com-maxplugins-mediafolders-Main$FolderBarManager, reason: not valid java name */
-        /* synthetic */ void m19x36cb4393(EditText editText, String str, String str2, String str3, AlertDialog alertDialog, int i) {
-            String strTrim = String.valueOf(editText.getText()).trim();
-            if (!strTrim.isEmpty()) {
-                JSONArray jSONArrayFolders = Main.folders(str);
-                for (int i2 = 0; i2 < jSONArrayFolders.length(); i2++) {
-                    JSONObject jSONObjectOptJSONObject = jSONArrayFolders.optJSONObject(i2);
-                    if (jSONObjectOptJSONObject != null && str2.equals(jSONObjectOptJSONObject.optString("id"))) {
-                        JSONArray jSONArrayOptJSONArray = jSONObjectOptJSONObject.optJSONArray("packs");
-                        if (jSONArrayOptJSONArray == null) {
-                            break;
-                        }
-                        for (int i3 = 0; i3 < jSONArrayOptJSONArray.length(); i3++) {
-                            JSONObject jSONObjectOptJSONObject2 = jSONArrayOptJSONArray.optJSONObject(i3);
-                            if (jSONObjectOptJSONObject2 != null && str3.equals(jSONObjectOptJSONObject2.optString("id"))) {
-                                try {
-                                    jSONObjectOptJSONObject2.put("name", strTrim);
-                                    break;
-                                } catch (Throwable th) {
+            Main.showM3InputDialog(
+                activity,
+                Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "Rename"),
+                null,
+                str4,
+                Main.tr("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043d\u0430\u0431\u043e\u0440\u0430", "Pack name"),
+                Main.tr("\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c", "Save"),
+                new Main.OnTextConfirm() {
+                    @Override
+                    public void onConfirm(String strTrim) {
+                        if (strTrim != null && !strTrim.isEmpty()) {
+                            JSONArray jSONArrayFolders = Main.folders(str);
+                            for (int i2 = 0; i2 < jSONArrayFolders.length(); i2++) {
+                                JSONObject jSONObjectOptJSONObject = jSONArrayFolders.optJSONObject(i2);
+                                if (jSONObjectOptJSONObject != null && str2.equals(jSONObjectOptJSONObject.optString("id"))) {
+                                    JSONArray jSONArrayOptJSONArray = jSONObjectOptJSONObject.optJSONArray("packs");
+                                    if (jSONArrayOptJSONArray == null) {
+                                        break;
+                                    }
+                                    for (int i3 = 0; i3 < jSONArrayOptJSONArray.length(); i3++) {
+                                        JSONObject jSONObjectOptJSONObject2 = jSONArrayOptJSONArray.optJSONObject(i3);
+                                        if (jSONObjectOptJSONObject2 != null && str3.equals(jSONObjectOptJSONObject2.optString("id"))) {
+                                            try {
+                                                jSONObjectOptJSONObject2.put("name", strTrim);
+                                                break;
+                                            } catch (Throwable th) {
+                                                break;
+                                            }
+                                        }
+                                    }
                                     break;
                                 }
                             }
+                            Main.saveFolders(str, jSONArrayFolders);
+                            applyFolderFilter();
                         }
-                        break;
                     }
                 }
-                Main.saveFolders(str, jSONArrayFolders);
-                applyFolderFilter();
-            }
-            alertDialog.dismiss();
+            );
         }
 
         Map<String, TLRPC.Document> allDocsMap() {
@@ -2869,33 +3368,11 @@ public class Main {
 
         void addEmptyMessage() {
             Context context = this.customGrid.getContext();
-            LinearLayout linearLayout = new LinearLayout(context);
-            linearLayout.setOrientation(1);
-            linearLayout.setGravity(17);
-            linearLayout.setPadding(0, AndroidUtilities.dp(60.0f), 0, 0);
-            TextView textView = new TextView(context);
-            textView.setText(Main.emptyIcon(this.mt));
-            textView.setTextSize(1, 48.0f);
-            textView.setGravity(17);
-            linearLayout.addView(textView);
-            TextView textView2 = new TextView(context);
-            textView2.setText(Main.isRussian() ? ("\u0412 \u044d\u0442\u043e\u0439 \u043f\u0430\u043f\u043a\u0435 \u043d\u0435\u0442 " + Main.mediaLabel(this.mt)) : ("No " + Main.mediaLabelPlural(this.mt) + " in this folder"));
-            textView2.setTextSize(1, 15.0f);
-            textView2.setTextColor(Theme.getColor(Theme.key_chat_emojiPanelEmptyText));
-            textView2.setGravity(17);
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-2, -2);
-            layoutParams.topMargin = AndroidUtilities.dp(12.0f);
-            linearLayout.addView(textView2, layoutParams);
-            TextView textView3 = new TextView(context);
-            textView3.setText(Main.isRussian() ? ("\u0417\u0430\u0436\u043c\u0438\u0442\u0435 " + Main.mediaLabelSingular(this.mt) + ", \u0447\u0442\u043e\u0431\u044b \u0434\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0441\u044e\u0434\u0430") : ("Long press a " + Main.mediaLabel(this.mt).toLowerCase() + " to add it here"));
-            textView3.setTextSize(1, 13.0f);
-            textView3.setTextColor(Theme.getColor(Theme.key_chat_emojiPanelEmptyText));
-            textView3.setAlpha(0.6f);
-            textView3.setGravity(17);
-            LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-2, -2);
-            layoutParams2.topMargin = AndroidUtilities.dp(4.0f);
-            linearLayout.addView(textView3, layoutParams2);
-            this.customGrid.addView(linearLayout, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout card = Main.buildM3EmptyCard(context, this.mt);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            int m = AndroidUtilities.dp(16.0f);
+            lp.setMargins(m, AndroidUtilities.dp(32.0f), m, m);
+            this.customGrid.addView(card, lp);
         }
 
         View createStickerCell(Context context, TLRPC.Document document) {
@@ -3060,27 +3537,27 @@ public class Main {
                 return;
             }
             final String str2 = this.activeFolderId;
-            AlertDialog.Builder title = new AlertDialog.Builder(activity).setTitle(Main.tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0438\u0437 \u043f\u0430\u043f\u043a\u0438", "Remove from folder"));
-            StringBuilder sbAppend = new StringBuilder().append("Remove this ");
-            String str3 = this.mt;
-            String str4 = Main.S;
-            if (!Main.S.equals(str3)) {
-                str4 = Main.E;
-            }
-            title.setMessage(Main.isRussian() ? ("\u0423\u0434\u0430\u043b\u0438\u0442\u044c " + str4 + " \u0438\u0437 \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u043f\u0430\u043f\u043a\u0438?") : ("Remove " + str4 + " from the current folder?")).setPositiveButton(Main.tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c", "Remove"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.20
-                public final void onClick(AlertDialog alertDialog, int i) {
-                    FolderBarManager.this.m18x5d6b90ad(str2, str, alertDialog, i);
+            String label = Main.mediaLabelSingular(this.mt);
+            String msg = Main.isRussian()
+                ? ("\u0423\u0434\u0430\u043b\u0438\u0442\u044c " + label + " \u0438\u0437 \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u043f\u0430\u043f\u043a\u0438?")
+                : ("Remove this " + label + " from the current folder?");
+            Main.showM3ConfirmDialog(
+                activity,
+                Main.tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0438\u0437 \u043f\u0430\u043f\u043a\u0438", "Remove from folder"),
+                msg,
+                null,
+                Main.tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c", "Remove"),
+                true,
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        FolderBarManager.this.removeItemFromFolder(str2, str);
+                    }
                 }
-            }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.21
-                public final void onClick(AlertDialog alertDialog, int i) {
-                    alertDialog.dismiss();
-                }
-            }).show();
+            );
         }
 
-        /* JADX INFO: renamed from: lambda$showRemoveDialog$29$com-maxplugins-mediafolders-Main$FolderBarManager, reason: not valid java name */
-        /* synthetic */ void m18x5d6b90ad(String str, String str2, AlertDialog alertDialog, int i) {
-            alertDialog.dismiss();
+        void removeItemFromFolder(String str, String str2) {
             JSONArray jSONArrayFolders = Main.folders(this.mt);
             for (int i2 = 0; i2 < jSONArrayFolders.length(); i2++) {
                 JSONObject jSONObjectOptJSONObject = jSONArrayFolders.optJSONObject(i2);
@@ -3548,43 +4025,16 @@ public class Main {
 
     /* JADX INFO: Access modifiers changed from: package-private */
     public static void showAddToFolderDialog(final String str, final String str2) {
-        boolean z;
         Activity activity = getActivity();
         if (activity == null) {
             return;
         }
-        JSONArray jSONArrayFolders = folders(str);
+        final JSONArray jSONArrayFolders = folders(str);
         if (jSONArrayFolders.length() == 0) {
             bulletinError(isRussian() ? ("\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0441\u043e\u0437\u0434\u0430\u0439\u0442\u0435 \u043f\u0430\u043f\u043a\u0443, \u043d\u0430\u0436\u0430\u0432 + \u043d\u0430 \u043f\u0430\u043d\u0435\u043b\u0438 " + mediaLabel(str)) : ("Create a folder first by tapping + in the " + mediaLabel(str) + " panel"));
             return;
         }
-        ArrayList arrayList = new ArrayList();
-        for (int i = 0; i < jSONArrayFolders.length(); i++) {
-            JSONObject jSONObjectOptJSONObject = jSONArrayFolders.optJSONObject(i);
-            if (jSONObjectOptJSONObject != null) {
-                String strOptString = jSONObjectOptJSONObject.optString("name", "Folder");
-                JSONArray jSONArrayOptJSONArray = jSONObjectOptJSONObject.optJSONArray("items");
-                if (jSONArrayOptJSONArray != null) {
-                    int i2 = 0;
-                    while (true) {
-                        if (i2 < jSONArrayOptJSONArray.length()) {
-                            if (!str2.equals(itemId(jSONArrayOptJSONArray.optJSONObject(i2)))) {
-                                i2++;
-                            } else {
-                                z = true;
-                                break;
-                            }
-                        } else {
-                            z = false;
-                            break;
-                        }
-                    }
-                } else {
-                    z = false;
-                }
-                arrayList.add((z ? "\u2705  " : "\u2b1c  ") + strOptString);
-            }
-        }
+
         final boolean wasPopupShowing;
         final ChatActivityEnterView enterView;
         BaseFragment lastFragment = LaunchActivity.getLastFragment();
@@ -3596,20 +4046,108 @@ public class Main {
             wasPopupShowing = false;
         }
 
-        AlertDialog alertDialog = new AlertDialog.Builder(activity).setTitle(Main.isRussian() ? ("\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0432 \u043f\u0430\u043f\u043a\u0443 " + mediaLabel(str)) : ("Add to " + mediaLabel(str) + " folder")).setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.13
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i3) {
-                Main.lambda$showAddToFolderDialog$4(str, str2, dialogInterface, i3);
+        M3Palette pal = M3Palette.resolve(activity);
+        String title = isRussian() ? ("\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0432 \u043f\u0430\u043f\u043a\u0443 " + mediaLabel(str)) : ("Add to " + mediaLabel(str) + " folder");
+        LinearLayout card = createM3DialogCard(activity, pal, title, tr("\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043f\u0430\u043f\u043a\u0443", "Choose a folder"));
+
+        ScrollView sv = new ScrollView(activity);
+        sv.setVerticalScrollBarEnabled(false);
+        LinearLayout listLayout = new LinearLayout(activity);
+        listLayout.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(listLayout, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int count = jSONArrayFolders.length();
+        int maxListH = Math.min(AndroidUtilities.dp(340), (int) (AndroidUtilities.displaySize.y * 0.48f));
+        LinearLayout.LayoutParams svLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, count > 6 ? maxListH : ViewGroup.LayoutParams.WRAP_CONTENT);
+        svLp.bottomMargin = AndroidUtilities.dp(14);
+        card.addView(sv, svLp);
+
+        final Dialog dialog = buildM3Dialog(activity, card);
+
+        for (int i = 0; i < count; i++) {
+            final int idx = i;
+            JSONObject folderObj = jSONArrayFolders.optJSONObject(i);
+            if (folderObj == null) continue;
+            String folderName = folderObj.optString("name", "Folder");
+            JSONArray itemsArr = folderObj.optJSONArray("items");
+            boolean contains = false;
+            int itemCount = itemsArr != null ? itemsArr.length() : 0;
+            if (itemsArr != null) {
+                for (int i2 = 0; i2 < itemsArr.length(); i2++) {
+                    if (str2.equals(itemId(itemsArr.optJSONObject(i2)))) {
+                        contains = true;
+                        break;
+                    }
+                }
             }
-        }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.14
-            public final void onClick(AlertDialog alertDialog, int i3) {
-                alertDialog.dismiss();
+            float topR = (i == 0) ? 20f : 6f;
+            float botR = (i == count - 1) ? 20f : 6f;
+
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(AndroidUtilities.dp(56));
+            row.setElevation(0f);
+            row.setBackground(createM3Ripple(pal.surfaceContainerHigh, withAlpha(pal.onSurface, 28), topR, botR, 0));
+            row.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+            row.setClickable(true);
+            row.setFocusable(true);
+
+            LinearLayout textCol = new LinearLayout(activity);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+
+            TextView nameTv = new TextView(activity);
+            nameTv.setText(folderName);
+            nameTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            nameTv.setTypeface(Typeface.DEFAULT_BOLD);
+            nameTv.setTextColor(pal.onSurface);
+            nameTv.setSingleLine(true);
+            nameTv.setEllipsize(TextUtils.TruncateAt.END);
+            textCol.addView(nameTv);
+
+            TextView subTv = new TextView(activity);
+            subTv.setText(isRussian() ? (itemCount + " \u044d\u043b\u0435\u043c.") : (itemCount + " items"));
+            subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            subTv.setTextColor(pal.onSurfaceVariant);
+            subTv.setSingleLine(true);
+            textCol.addView(subTv);
+
+            LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+            tLp.rightMargin = AndroidUtilities.dp(10);
+            row.addView(textCol, tLp);
+            row.addView(createM3SwitchView(activity, pal, contains));
+
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    dialog.dismiss();
+                    toggleItemInFolder(str, str2, idx);
+                }
+            });
+
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rLp.bottomMargin = AndroidUtilities.dp(i == count - 1 ? 0 : 3);
+            listLayout.addView(row, rLp);
+        }
+
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        footer.setGravity(Gravity.END);
+        TextView cancelBtn = createM3PillButton(activity, tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), pal.surfaceContainerHigh, pal.onSurface);
+        cancelBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                dialog.dismiss();
             }
-        }).create();
+        });
+        footer.addView(cancelBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(footer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         try {
-            if (alertDialog.getWindow() != null) {
-                alertDialog.getWindow().setFlags(
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setFlags(
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
                 );
@@ -3617,7 +4155,7 @@ public class Main {
         } catch (Throwable th) {
         }
 
-        alertDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
             public void onDismiss(DialogInterface d) {
                 if (wasPopupShowing && enterView != null) {
@@ -3636,13 +4174,12 @@ public class Main {
             }
         });
 
-        alertDialog.show();
+        dialog.show();
     }
 
-    static /* synthetic */ void lambda$showAddToFolderDialog$4(final String str, String str2, DialogInterface dialogInterface, int i) {
+    static void toggleItemInFolder(final String str, String str2, int i) {
         JSONObject jSONObjectOptJSONObject;
         boolean z;
-        dialogInterface.dismiss();
         JSONArray jSONArrayFolders = folders(str);
         if (i < jSONArrayFolders.length() && (jSONObjectOptJSONObject = jSONArrayFolders.optJSONObject(i)) != null) {
             JSONArray jSONArrayOptJSONArray = jSONObjectOptJSONObject.optJSONArray("items");
@@ -3707,73 +4244,72 @@ public class Main {
         }
         ArrayList<String> arrayListOrderedTabs = orderedTabs(str);
         int iIndexOf = arrayListOrderedTabs.indexOf(str2);
-        ArrayList arrayList = new ArrayList();
-        final ArrayList arrayList2 = new ArrayList();
+        ArrayList<String> labels = new ArrayList<>();
+        final ArrayList<String> actions = new ArrayList<>();
+        ArrayList<Integer> icons = new ArrayList<>();
         if (iIndexOf > 0) {
-            arrayList.add(Main.tr("\u2b06\ufe0f  \u041f\u043e\u0434\u043d\u044f\u0442\u044c \u0432\u044b\u0448\u0435", "\u2b06\ufe0f  Move up"));
-            arrayList2.add("up");
+            labels.add(Main.tr("\u041f\u043e\u0434\u043d\u044f\u0442\u044c \u0432\u044b\u0448\u0435", "Move up"));
+            actions.add("up");
+            icons.add(Integer.valueOf(getDrawableRes("msg_go_up")));
         }
         if (iIndexOf >= 0 && iIndexOf < arrayListOrderedTabs.size() - 1) {
-            arrayList.add(Main.tr("\u2b07\ufe0f  \u041e\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043d\u0438\u0436\u0435", "\u2b07\ufe0f  Move down"));
-            arrayList2.add("down");
+            labels.add(Main.tr("\u041e\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043d\u0438\u0436\u0435", "Move down"));
+            actions.add("down");
+            icons.add(Integer.valueOf(getDrawableRes("msg_go_down")));
         }
-        arrayList.add(Main.tr("\u270f\ufe0f  \u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "\u270f\ufe0f  Rename"));
-        arrayList2.add("rename");
+        labels.add(Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "Rename"));
+        actions.add("rename");
+        icons.add(Integer.valueOf(getDrawableRes("msg_edit")));
         if ("all".equals(str2)) {
             if (getAllTabHidden(str)) {
-                arrayList.add(Main.tr("\ud83d\udc41  \u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443", "\ud83d\udc41  Show tab"));
-                arrayList2.add("show");
+                labels.add(Main.tr("\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443", "Show tab"));
+                actions.add("show");
+                icons.add(Integer.valueOf(getDrawableRes("msg_visible")));
             } else {
-                arrayList.add(Main.tr("\ud83d\udeab  \u0421\u043a\u0440\u044b\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443", "\ud83d\udeab  Hide tab"));
-                arrayList2.add("hide");
+                labels.add(Main.tr("\u0421\u043a\u0440\u044b\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443", "Hide tab"));
+                actions.add("hide");
+                icons.add(Integer.valueOf(getDrawableRes("msg_invisible")));
             }
         } else {
-            arrayList.add(Main.tr("\ud83d\uddd1  \u0423\u0434\u0430\u043b\u0438\u0442\u044c", "\ud83d\uddd1  Delete"));
-            arrayList2.add("delete");
+            labels.add(Main.tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c", "Delete"));
+            actions.add("delete");
+            icons.add(Integer.valueOf(getDrawableRes("msg_delete")));
         }
-        new AlertDialog.Builder(activity).setTitle(str3).setItems((CharSequence[]) arrayList.toArray(new String[0]), new DialogInterface.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.9
-            @Override // android.content.DialogInterface.OnClickListener
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                Main.lambda$showFolderManageDialog$6(arrayList2, str, str2, str3, dialogInterface, i);
+        Set<String> destructive = new HashSet<>();
+        destructive.add("delete");
+        showM3ActionMenuDialog(activity, str3, null, labels, actions, icons, destructive, new OnActionSelected() {
+            @Override
+            public void onSelect(String str4) {
+                if ("up".equals(str4)) {
+                    moveFolder(str, str2, -1);
+                    return;
+                }
+                if ("down".equals(str4)) {
+                    moveFolder(str, str2, 1);
+                    return;
+                }
+                if ("rename".equals(str4)) {
+                    if ("all".equals(str2)) {
+                        showRenameAllDialog(str, str3);
+                        return;
+                    } else {
+                        showRenameFolderDialog(str, str2, str3);
+                        return;
+                    }
+                }
+                if ("hide".equals(str4)) {
+                    setAllTabHidden(str, true);
+                    refreshBarsForType(str);
+                    bulletinSuccess(tr("\u0412\u043a\u043b\u0430\u0434\u043a\u0430 \u0441\u043a\u0440\u044b\u0442\u0430", "Tab hidden"));
+                } else if ("show".equals(str4)) {
+                    setAllTabHidden(str, false);
+                    refreshBarsForType(str);
+                    bulletinSuccess(tr("\u0412\u043a\u043b\u0430\u0434\u043a\u0430 \u043e\u0442\u043e\u0431\u0440\u0430\u0436\u0430\u0435\u0442\u0441\u044f", "Tab shown"));
+                } else if ("delete".equals(str4)) {
+                    confirmDeleteFolder(str, str2, str3);
+                }
             }
-        }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.10
-            public final void onClick(AlertDialog alertDialog, int i) {
-                alertDialog.dismiss();
-            }
-        }).show();
-    }
-
-    static /* synthetic */ void lambda$showFolderManageDialog$6(List list, String str, String str2, String str3, DialogInterface dialogInterface, int i) {
-        dialogInterface.dismiss();
-        String str4 = (String) list.get(i);
-        if ("up".equals(str4)) {
-            moveFolder(str, str2, -1);
-            return;
-        }
-        if ("down".equals(str4)) {
-            moveFolder(str, str2, 1);
-            return;
-        }
-        if ("rename".equals(str4)) {
-            if ("all".equals(str2)) {
-                showRenameAllDialog(str, str3);
-                return;
-            } else {
-                showRenameFolderDialog(str, str2, str3);
-                return;
-            }
-        }
-        if ("hide".equals(str4)) {
-            setAllTabHidden(str, true);
-            refreshBarsForType(str);
-            bulletinSuccess(tr("\u0412\u043a\u043b\u0430\u0434\u043a\u0430 \u0441\u043a\u0440\u044b\u0442\u0430", "Tab hidden"));
-        } else if ("show".equals(str4)) {
-            setAllTabHidden(str, false);
-            refreshBarsForType(str);
-            bulletinSuccess(tr("\u0412\u043a\u043b\u0430\u0434\u043a\u0430 \u043e\u0442\u043e\u0431\u0440\u0430\u0436\u0430\u0435\u0442\u0441\u044f", "Tab shown"));
-        } else if ("delete".equals(str4)) {
-            confirmDeleteFolder(str, str2, str3);
-        }
+        });
     }
 
     static void moveFolder(String str, String str2, int i) {
@@ -3796,42 +4332,24 @@ public class Main {
         if (activity == null) {
             return;
         }
-        final EditText editText = new EditText(activity);
-        editText.setText(str2);
-        editText.setTextSize(1, 16.0f);
-        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-        editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
-        editText.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f));
-        editText.setSingleLine(true);
-        editText.setSelection(str2.length());
-        GradientDrawable gradientDrawable = new GradientDrawable();
-        gradientDrawable.setShape(0);
-        gradientDrawable.setCornerRadius(AndroidUtilities.dp(12.0f));
-        gradientDrawable.setColor(Theme.getColor(Theme.key_dialogBackground));
-        gradientDrawable.setStroke(AndroidUtilities.dp(1.0f), Theme.getColor(Theme.key_divider));
-        editText.setBackground(gradientDrawable);
-        FrameLayout frameLayout = new FrameLayout(activity);
-        frameLayout.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(8.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(4.0f));
-        frameLayout.addView(editText, new FrameLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(activity).setTitle(Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443", "Rename Tab")).setView(frameLayout).setPositiveButton(Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "Rename"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.27
-            public final void onClick(AlertDialog alertDialog, int i) {
-                Main.lambda$showRenameAllDialog$8(editText, str, alertDialog, i);
+        showM3InputDialog(
+            activity,
+            tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c \u0432\u043a\u043b\u0430\u0434\u043a\u0443", "Rename Tab"),
+            null,
+            str2,
+            tr("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0432\u043a\u043b\u0430\u0434\u043a\u0438", "Tab name"),
+            tr("\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c", "Save"),
+            new OnTextConfirm() {
+                @Override
+                public void onConfirm(String strTrim) {
+                    if (strTrim != null && !strTrim.isEmpty()) {
+                        setAllTabName(str, strTrim);
+                        refreshBarsForType(str);
+                        bulletinSuccess(isRussian() ? ("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u043d\u043e \u0432 \"" + strTrim + "\"") : ("Renamed to \"" + strTrim + "\""));
+                    }
+                }
             }
-        }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.28
-            public final void onClick(AlertDialog alertDialog, int i) {
-                alertDialog.dismiss();
-            }
-        }).show();
-    }
-
-    static /* synthetic */ void lambda$showRenameAllDialog$8(EditText editText, String str, AlertDialog alertDialog, int i) {
-        String strTrim = String.valueOf(editText.getText()).trim();
-        if (!strTrim.isEmpty()) {
-            setAllTabName(str, strTrim);
-            refreshBarsForType(str);
-            bulletinSuccess(isRussian() ? ("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u043d\u043e \u0432 \"" + strTrim + "\"") : ("Renamed to \"" + strTrim + "\""));
-        }
-        alertDialog.dismiss();
+        );
     }
 
     static void showRenameFolderDialog(final String str, final String str2, String str3) {
@@ -3839,37 +4357,20 @@ public class Main {
         if (activity == null) {
             return;
         }
-        final EditText editText = new EditText(activity);
-        editText.setText(str3);
-        editText.setTextSize(1, 16.0f);
-        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-        editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
-        editText.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(12.0f));
-        editText.setSingleLine(true);
-        editText.setSelection(str3.length());
-        GradientDrawable gradientDrawable = new GradientDrawable();
-        gradientDrawable.setShape(0);
-        gradientDrawable.setCornerRadius(AndroidUtilities.dp(12.0f));
-        gradientDrawable.setColor(Theme.getColor(Theme.key_dialogBackground));
-        gradientDrawable.setStroke(AndroidUtilities.dp(1.0f), Theme.getColor(Theme.key_divider));
-        editText.setBackground(gradientDrawable);
-        FrameLayout frameLayout = new FrameLayout(activity);
-        frameLayout.setPadding(AndroidUtilities.dp(24.0f), AndroidUtilities.dp(8.0f), AndroidUtilities.dp(24.0f), AndroidUtilities.dp(4.0f));
-        frameLayout.addView(editText, new FrameLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(activity).setTitle(Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c \u043f\u0430\u043f\u043a\u0443", "Rename Folder")).setView(frameLayout).setPositiveButton(Main.tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c", "Rename"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.29
-            public final void onClick(AlertDialog alertDialog, int i) {
-                Main.lambda$showRenameFolderDialog$10(str, str2, editText, alertDialog, i);
+        showM3InputDialog(
+            activity,
+            tr("\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c \u043f\u0430\u043f\u043a\u0443", "Rename Folder"),
+            null,
+            str3,
+            tr("\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043f\u0430\u043f\u043a\u0438", "Folder name"),
+            tr("\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c", "Save"),
+            new OnTextConfirm() {
+                @Override
+                public void onConfirm(String strTrim) {
+                    renameFolder(str, str2, strTrim);
+                }
             }
-        }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.30
-            public final void onClick(AlertDialog alertDialog, int i) {
-                alertDialog.dismiss();
-            }
-        }).show();
-    }
-
-    static /* synthetic */ void lambda$showRenameFolderDialog$10(String str, String str2, EditText editText, AlertDialog alertDialog, int i) {
-        renameFolder(str, str2, String.valueOf(editText.getText()).trim());
-        alertDialog.dismiss();
+        );
     }
 
     static void renameFolder(String str, String str2, String str3) {
@@ -3898,27 +4399,35 @@ public class Main {
         if (activity == null) {
             return;
         }
-        if (G.equals(str)) {
+        if (isRussian()) {
+            if (G.equals(str)) {
+                str4 = "\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u043f\u0430\u043f\u043a\u0443 \"" + str3 + "\"?\n\n\u0412\u0430\u0448\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 GIF \u043d\u0435 \u0431\u0443\u0434\u0443\u0442 \u0443\u0434\u0430\u043b\u0435\u043d\u044b \u0438\u0437 Telegram.";
+            } else if (S.equals(str)) {
+                str4 = "\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u043f\u0430\u043f\u043a\u0443 \"" + str3 + "\"?\n\n\u0412\u0430\u0448\u0438 \u043d\u0430\u0431\u043e\u0440\u044b \u0441\u0442\u0438\u043a\u0435\u0440\u043e\u0432 \u043d\u0435 \u0431\u0443\u0434\u0443\u0442 \u0443\u0434\u0430\u043b\u0435\u043d\u044b \u0438\u0437 Telegram.";
+            } else {
+                str4 = "\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u043f\u0430\u043f\u043a\u0443 \"" + str3 + "\"?\n\n\u0412\u0430\u0448\u0438 \u043d\u0430\u0431\u043e\u0440\u044b \u044d\u043c\u043e\u0434\u0437\u0438 \u043d\u0435 \u0431\u0443\u0434\u0443\u0442 \u0443\u0434\u0430\u043b\u0435\u043d\u044b \u0438\u0437 Telegram.";
+            }
+        } else if (G.equals(str)) {
             str4 = "Are you sure you want to delete \"" + str3 + "\"?\n\nYour saved GIFs will not be removed from Telegram.";
         } else if (S.equals(str)) {
             str4 = "Are you sure you want to delete \"" + str3 + "\"?\n\nYour sticker packs will not be removed from Telegram.";
         } else {
             str4 = "Are you sure you want to delete \"" + str3 + "\"?\n\nYour emoji packs will not be removed from Telegram.";
         }
-        new AlertDialog.Builder(activity).setTitle(Main.tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u043f\u0430\u043f\u043a\u0443", "Delete Folder")).setMessage(str4).setPositiveButton(Main.tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c", "Delete"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.38
-            public final void onClick(AlertDialog alertDialog, int i) {
-                Main.lambda$confirmDeleteFolder$12(str, str2, str3, alertDialog, i);
+        showM3ConfirmDialog(
+            activity,
+            tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u043f\u0430\u043f\u043a\u0443", "Delete Folder"),
+            str4,
+            null,
+            tr("\u0423\u0434\u0430\u043b\u0438\u0442\u044c", "Delete"),
+            true,
+            new Runnable() {
+                @Override
+                public void run() {
+                    deleteFolder(str, str2, str3);
+                }
             }
-        }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.39
-            public final void onClick(AlertDialog alertDialog, int i) {
-                alertDialog.dismiss();
-            }
-        }).show();
-    }
-
-    static /* synthetic */ void lambda$confirmDeleteFolder$12(String str, String str2, String str3, AlertDialog alertDialog, int i) {
-        deleteFolder(str, str2, str3);
-        alertDialog.dismiss();
+        );
     }
 
     static void deleteFolder(String str, String str2, String str3) {
@@ -4290,20 +4799,25 @@ public class Main {
             }
         }
         long jOptLong = jSONObject.optLong("timestamp", 0L);
-        new AlertDialog.Builder(activity).setTitle(Main.tr("\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u043f\u0430\u043f\u043e\u043a GIF", "Restore GIF Folders")).setMessage(isRussian() ? ("\u0420\u0435\u0437\u0435\u0440\u0432\u043d\u0430\u044f \u043a\u043e\u043f\u0438\u044f \u043f\u0430\u043f\u043e\u043a GIF \u043e\u0442 " + (jOptLong > 0 ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(jOptLong * 1000)) : "\u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u043e") + "\n\n\ud83d\udcc1 " + jSONArrayOptJSONArray.length() + " \u043f\u0430\u043f\u043e\u043a GIF \u00b7 " + length + " GIF\n\n\u042d\u0442\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u0437\u0430\u043c\u0435\u043d\u0438\u0442 \u0432\u0430\u0448\u0438 \u0442\u0435\u043a\u0443\u0449\u0438\u0435 \u043f\u0430\u043f\u043a\u0438 GIF.") : ("GIF Folders backup from " + (jOptLong > 0 ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(jOptLong * 1000)) : "unknown") + "\n\n\ud83d\udcc1 " + jSONArrayOptJSONArray.length() + " GIF folders \u00b7 " + length + " GIFs\n\nThis will replace your current GIF folders.")).setPositiveButton(Main.tr("\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c", "Restore"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.11
-            public final void onClick(AlertDialog alertDialog, int i2) {
-                Main.lambda$showRestoreGifFoldersDialog$14(jSONObject, alertDialog, i2);
+        String dateStr = jOptLong > 0 ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(jOptLong * 1000)) : tr("\u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u043e", "unknown");
+        String summary = isRussian()
+            ? (jSONArrayOptJSONArray.length() + " \u043f\u0430\u043f\u043e\u043a GIF \u00b7 " + length + " GIF\n" + dateStr)
+            : (jSONArrayOptJSONArray.length() + " GIF folders \u00b7 " + length + " GIFs\n" + dateStr);
+        String msg = tr("\u042d\u0442\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u0437\u0430\u043c\u0435\u043d\u0438\u0442 \u0432\u0430\u0448\u0438 \u0442\u0435\u043a\u0443\u0449\u0438\u0435 \u043f\u0430\u043f\u043a\u0438 GIF.", "This will replace your current GIF folders.");
+        showM3ConfirmDialog(
+            activity,
+            tr("\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u043f\u0430\u043f\u043e\u043a GIF", "Restore GIF Folders"),
+            msg,
+            summary,
+            tr("\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c", "Restore"),
+            false,
+            new Runnable() {
+                @Override
+                public void run() {
+                    doRestoreGifFolders(jSONObject);
+                }
             }
-        }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.12
-            public final void onClick(AlertDialog alertDialog, int i2) {
-                alertDialog.dismiss();
-            }
-        }).show();
-    }
-
-    static /* synthetic */ void lambda$showRestoreGifFoldersDialog$14(JSONObject jSONObject, AlertDialog alertDialog, int i) {
-        doRestoreGifFolders(jSONObject);
-        alertDialog.dismiss();
+        );
     }
 
     static void doRestoreGifFolders(JSONObject jSONObject) {
@@ -4387,20 +4901,25 @@ public class Main {
             }
         }
         long jOptLong = jSONObject.optLong("timestamp", 0L);
-        new AlertDialog.Builder(activity).setTitle(Main.tr("\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u043f\u0430\u043f\u043e\u043a \u043c\u0435\u0434\u0438\u0430", "Restore Media Folders")).setMessage(isRussian() ? ("\u0420\u0435\u0437\u0435\u0440\u0432\u043d\u0430\u044f \u043a\u043e\u043f\u0438\u044f \u043e\u0442 " + (jOptLong > 0 ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(jOptLong * 1000)) : "\u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u043e") + "\n\n\ud83d\udcc1 " + length + " \u043f\u0430\u043f\u043e\u043a\n\ud83c\udfac " + length2 + " \u0441\u0441\u044b\u043b\u043e\u043a \u043d\u0430 \u043c\u0435\u0434\u0438\u0430\n\n\u042d\u0442\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u0437\u0430\u043c\u0435\u043d\u0438\u0442 \u0432\u0430\u0448\u0438 \u0442\u0435\u043a\u0443\u0449\u0438\u0435 \u043f\u0430\u043f\u043a\u0438.") : ("Backup from " + (jOptLong > 0 ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(jOptLong * 1000)) : "unknown") + "\n\n\ud83d\udcc1 " + length + " folders\n\ud83c\udfac " + length2 + " item references\n\nThis will replace your current folders.")).setPositiveButton(Main.tr("\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c", "Restore"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.23
-            public final void onClick(AlertDialog alertDialog, int i3) {
-                Main.lambda$showRestoreDialog$16(jSONObject, alertDialog, i3);
+        String dateStr = jOptLong > 0 ? new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(jOptLong * 1000)) : tr("\u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u043e", "unknown");
+        String summary = isRussian()
+            ? (length + " \u043f\u0430\u043f\u043e\u043a \u00b7 " + length2 + " \u044d\u043b\u0435\u043c\u0435\u043d\u0442\u043e\u0432\n" + dateStr)
+            : (length + " folders \u00b7 " + length2 + " items\n" + dateStr);
+        String msg = tr("\u042d\u0442\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u0437\u0430\u043c\u0435\u043d\u0438\u0442 \u0432\u0430\u0448\u0438 \u0442\u0435\u043a\u0443\u0449\u0438\u0435 \u043f\u0430\u043f\u043a\u0438.", "This will replace your current folders.");
+        showM3ConfirmDialog(
+            activity,
+            tr("\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u043f\u0430\u043f\u043e\u043a \u043c\u0435\u0434\u0438\u0430", "Restore Media Folders"),
+            msg,
+            summary,
+            tr("\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c", "Restore"),
+            false,
+            new Runnable() {
+                @Override
+                public void run() {
+                    doRestore(jSONObject);
+                }
             }
-        }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.24
-            public final void onClick(AlertDialog alertDialog, int i3) {
-                alertDialog.dismiss();
-            }
-        }).show();
-    }
-
-    static /* synthetic */ void lambda$showRestoreDialog$16(JSONObject jSONObject, AlertDialog alertDialog, int i) {
-        doRestore(jSONObject);
-        alertDialog.dismiss();
+        );
     }
 
     static void doRestore(JSONObject jSONObject) {
@@ -4727,20 +5246,20 @@ public class Main {
         if (activity == null) {
             return;
         }
-        new AlertDialog.Builder(activity).setTitle(Main.tr("\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0432\u0441\u0435 \u043f\u0430\u043f\u043a\u0438", "Reset All Folders")).setMessage(tr("\u042d\u0442\u043e \u0443\u0434\u0430\u043b\u0438\u0442 \u0432\u0441\u0435 \u0432\u0430\u0448\u0438 \u043f\u0430\u043f\u043a\u0438 GIF, \u0441\u0442\u0438\u043a\u0435\u0440\u043e\u0432 \u0438 \u044d\u043c\u043e\u0434\u0437\u0438 \u0438 \u0441\u0431\u0440\u043e\u0441\u0438\u0442 \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u0432\u043a\u043b\u0430\u0434\u043e\u043a. \u0412\u0430\u0448\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u043c\u0435\u0434\u0438\u0430 \u043d\u0435 \u0431\u0443\u0434\u0443\u0442 \u0443\u0434\u0430\u043b\u0435\u043d\u044b \u0438\u0437 Telegram.", "This will delete all your GIF, Sticker, and Emoji folders and reset tab order. Your saved media will not be removed from Telegram.")).setPositiveButton(Main.tr("\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c", "Reset"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.21
-            public final void onClick(AlertDialog alertDialog, int i) {
-                Main.lambda$pyResetAll$29(alertDialog, i);
+        showM3ConfirmDialog(
+            activity,
+            tr("\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0432\u0441\u0435 \u043f\u0430\u043f\u043a\u0438", "Reset All Folders"),
+            tr("\u042d\u0442\u043e \u0443\u0434\u0430\u043b\u0438\u0442 \u0432\u0441\u0435 \u0432\u0430\u0448\u0438 \u043f\u0430\u043f\u043a\u0438 GIF, \u0441\u0442\u0438\u043a\u0435\u0440\u043e\u0432 \u0438 \u044d\u043c\u043e\u0434\u0437\u0438 \u0438 \u0441\u0431\u0440\u043e\u0441\u0438\u0442 \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u0432\u043a\u043b\u0430\u0434\u043e\u043a. \u0412\u0430\u0448\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u043c\u0435\u0434\u0438\u0430 \u043d\u0435 \u0431\u0443\u0434\u0443\u0442 \u0443\u0434\u0430\u043b\u0435\u043d\u044b \u0438\u0437 Telegram.", "This will delete all your GIF, Sticker, and Emoji folders and reset tab order. Your saved media will not be removed from Telegram."),
+            null,
+            tr("\u0421\u0431\u0440\u043e\u0441\u0438\u0442\u044c", "Reset"),
+            true,
+            new Runnable() {
+                @Override
+                public void run() {
+                    doReset();
+                }
             }
-        }).setNegativeButton(Main.tr("\u041e\u0442\u043c\u0435\u043d\u0430", "Cancel"), new AlertDialog.OnButtonClickListener() { // from class: com.maxplugins.mediafolders.Main.22
-            public final void onClick(AlertDialog alertDialog, int i) {
-                alertDialog.dismiss();
-            }
-        }).show();
-    }
-
-    static /* synthetic */ void lambda$pyResetAll$29(AlertDialog alertDialog, int i) {
-        doReset();
-        alertDialog.dismiss();
+        );
     }
 
     static void doReset() {
