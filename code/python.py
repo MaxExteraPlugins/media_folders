@@ -2,7 +2,7 @@ __id__ = "media_folders"
 __name__ = "Media Folders"
 __description__ = "Adds folder tabs to GIF, Sticker, and Emoji panels for organizing your media into custom categories."
 __author__ = "@itNotMax - @MaxExteraPlugins"
-__version__ = "3.9.0"
+__version__ = "3.9.1"
 __min_version__ = "12.10.6"
 __app_version__ = ">=12.5.1"
 __sdk_version__ = ">=1.4.3.3"
@@ -834,15 +834,26 @@ class AuthorChannelHelper:
 class Plugin(BasePlugin):
 
     def on_plugin_load(self):
+        self._unloaded = False
         self._author_helper = AuthorChannelHelper(self, icon_sticker=globals().get("__icon__", "MaxExteraPluginsStickers/20"))
         self._author_helper.on_load()
-        try:
-            self.dex = Dex(ENTRY_CLASS)
-            self.dex.load()
-        except Exception as e:
-            self.log("dex load error: %s" % e)
+        self.dex = Dex(ENTRY_CLASS)
+
+        def _bg_load():
+            if getattr(self, "_unloaded", False):
+                return
+            try:
+                self.dex.load()
+                if getattr(self, "_unloaded", False):
+                    self.dex.unload()
+            except Exception as e:
+                self.log("dex load error: %s" % e)
+
+        import threading
+        threading.Thread(target=_bg_load, daemon=True, name="MediaFolders-init").start()
 
     def on_plugin_unload(self):
+        self._unloaded = True
         if hasattr(self, "_author_helper"):
             self._author_helper.on_unload()
         try:
