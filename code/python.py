@@ -2,7 +2,18 @@ __id__ = "media_folders"
 __name__ = "Media Folders"
 __description__ = "Adds folder tabs to GIF, Sticker, and Emoji panels for organizing your media into custom categories."
 __author__ = "@itNotMax - @MaxExteraPlugins"
-__version__ = "3.9.3"
+__version__ = "3.9.5"
+
+def _tl_new_compat(*names):
+    for _n in names:
+        try:
+            _c = jclass(_n)
+            if _c is not None:
+                return _c()
+        except Exception:
+            pass
+    return None
+
 __min_version__ = "13.1.1"
 __app_version__ = ">=12.5.1"
 __sdk_version__ = ">=1.4.3.3"
@@ -513,7 +524,7 @@ class AuthorChannelHelper:
             mc = MessagesController.getInstance(acc)
             if not mc:
                 return
-            req = TLRPC.TL_contacts_resolveUsername()
+            req = _tl_new_compat("org.telegram.tlgen.TLMethod_contacts_resolveUsername", "org.telegram.tgnet.TLRPC$TL_contacts_resolveUsername")
             req.username = clean_user
             helper_ref = self
             def _on_resolved(response, error):

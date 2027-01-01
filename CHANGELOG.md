@@ -1,3 +1,9 @@
+## v3.9.5
+• убрано предупреждение `Deprecated TL class` для `TL_contacts_resolveUsername` в Python-части на exteraGram 13.5.0 (`TLMethod_contacts_resolveUsername` с fallback)
+
+## v3.9.4
+• добавлена совместимость с AyuGram / exteraGram 13.5.0 (убраны прямые ссылки на `TLRPC.Document` и `TLRPC.PhotoSize`)
+
 ## v3.9.3
 • обновлена минимальная поддерживаемая версия до 13.1.1
 • ссылки автора и кнопка исходного кода теперь встроены в плагин без фоновой загрузки из сети

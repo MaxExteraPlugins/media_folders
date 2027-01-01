@@ -917,8 +917,64 @@ public class Main {
         return arrayList;
     }
 
-    static ArrayList<TLRPC.Document> packDocuments(String str, String str2) {
-        ArrayList<TLRPC.Document> arrayList = new ArrayList<>();
+    static boolean isDocObj(Object o) {
+        return o != null && o.getClass().getName().contains("Document");
+    }
+
+    static long docIdLong(Object doc) {
+        Object v = doc != null ? gf(doc, "id") : null;
+        return v instanceof Number ? ((Number) v).longValue() : 0L;
+    }
+
+    static Object firstThumb(Object doc) {
+        Object thumbs = doc != null ? gf(doc, "thumbs") : null;
+        if (thumbs instanceof List && !((List<?>) thumbs).isEmpty()) {
+            return ((List<?>) thumbs).get(0);
+        }
+        return null;
+    }
+
+    static Drawable getSvgThumbCompat(Object doc, int colorKey, float alpha) {
+        try {
+            for (Method m : DocumentObject.class.getMethods()) {
+                if ("getSvgThumb".equals(m.getName())) {
+                    Class<?>[] pt = m.getParameterTypes();
+                    if (pt.length == 3 && pt[0].isInstance(doc) && pt[1] == int.class && pt[2] == float.class) {
+                        return (Drawable) m.invoke(null, doc, Integer.valueOf(colorKey), Float.valueOf(alpha));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    static ImageLocation imgLocForDoc(Object doc) {
+        try {
+            for (Method m : ImageLocation.class.getMethods()) {
+                if ("getForDocument".equals(m.getName()) && m.getParameterTypes().length == 1
+                        && m.getParameterTypes()[0].isInstance(doc)) {
+                    return (ImageLocation) m.invoke(null, doc);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    static ImageLocation imgLocForDocThumb(Object thumb, Object doc) {
+        if (thumb == null || doc == null) return null;
+        try {
+            for (Method m : ImageLocation.class.getMethods()) {
+                if ("getForDocument".equals(m.getName()) && m.getParameterTypes().length == 2
+                        && m.getParameterTypes()[0].isInstance(thumb) && m.getParameterTypes()[1].isInstance(doc)) {
+                    return (ImageLocation) m.invoke(null, thumb, doc);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    static ArrayList<Object> packDocuments(String str, String str2) {
+        ArrayList<Object> arrayList = new ArrayList<>();
         try {
             ArrayList stickerSets = MediaDataController.getInstance(UserConfig.selectedAccount).getStickerSets(packTypeKey(str));
             if (stickerSets instanceof List) {
@@ -929,8 +985,8 @@ public class Main {
                         Object objGf3 = gf(obj, "documents");
                         if (objGf3 instanceof List) {
                             for (Object obj2 : (List) objGf3) {
-                                if (obj2 instanceof TLRPC.Document) {
-                                    arrayList.add((TLRPC.Document) obj2);
+                                if (isDocObj(obj2)) {
+                                    arrayList.add(obj2);
                                 }
                             }
                         }
@@ -943,7 +999,7 @@ public class Main {
         return arrayList;
     }
 
-    static void collectPackDocs(Object obj, Map<String, TLRPC.Document> map) {
+    static void collectPackDocs(Object obj, Map<String, Object> map) {
         if (obj instanceof List) {
             MediaDataController mdc = null;
             Iterator it = ((List) obj).iterator();
@@ -965,9 +1021,8 @@ public class Main {
                 Object objGf = gf(item, "documents");
                 if (objGf instanceof List) {
                     for (Object obj2 : (List) objGf) {
-                        if (obj2 instanceof TLRPC.Document) {
-                            TLRPC.Document document = (TLRPC.Document) obj2;
-                            map.put(String.valueOf(document.id), document);
+                        if (isDocObj(obj2)) {
+                            map.put(String.valueOf(docIdLong(obj2)), obj2);
                         }
                     }
                 }
@@ -1640,7 +1695,7 @@ public class Main {
 
     static class FolderBarManager {
         String activeFolderId;
-        ArrayList<TLRPC.Document> allRecentGifs;
+        ArrayList<Object> allRecentGifs;
         boolean barCollapsed;
         boolean searchOpened;
         ValueAnimator collapseAnim;
@@ -1648,7 +1703,7 @@ public class Main {
         LinearLayout customGrid;
         View customOuter;
         View customScroll;
-        Map<String, TLRPC.Document> docMapCache;
+        Map<String, Object> docMapCache;
         long docMapCacheAt;
         final Object emojiView;
         View emptyOverlay;
@@ -3286,27 +3341,27 @@ public class Main {
             );
         }
 
-        Map<String, TLRPC.Document> allDocsMap() {
+        Map<String, Object> allDocsMap() {
             if (this.docMapCache != null && System.currentTimeMillis() - this.docMapCacheAt < 30000) {
                 return this.docMapCache;
             }
-            HashMap map = new HashMap();
+            HashMap<String, Object> map = new HashMap<>();
             try {
                 MediaDataController mediaDataController = MediaDataController.getInstance(UserConfig.selectedAccount);
                 if (Main.S.equals(this.mt)) {
                     try {
-                        ArrayList<TLRPC.Document> recentStickers = mediaDataController.getRecentStickers(0);
+                        ArrayList<?> recentStickers = mediaDataController.getRecentStickers(0);
                         if (recentStickers != null) {
-                            for (TLRPC.Document document : recentStickers) {
-                                map.put(String.valueOf(document.id), document);
+                            for (Object document : recentStickers) {
+                                map.put(String.valueOf(Main.docIdLong(document)), document);
                             }
                         }
                     } catch (Throwable th) {
                     }
-                    ArrayList<TLRPC.Document> recentStickers2 = mediaDataController.getRecentStickers(2);
+                    ArrayList<?> recentStickers2 = mediaDataController.getRecentStickers(2);
                     if (recentStickers2 != null) {
-                        for (TLRPC.Document document2 : recentStickers2) {
-                            map.put(String.valueOf(document2.id), document2);
+                        for (Object document2 : recentStickers2) {
+                            map.put(String.valueOf(Main.docIdLong(document2)), document2);
                         }
                     }
                     try {
@@ -3341,7 +3396,7 @@ public class Main {
             this.docMapCache = null;
         }
 
-        void populateCustomGrid(List<TLRPC.Document> list) {
+        void populateCustomGrid(List<Object> list) {
             if (this.customGrid == null) {
                 return;
             }
@@ -3375,30 +3430,30 @@ public class Main {
             this.customGrid.addView(card, lp);
         }
 
-        View createStickerCell(Context context, TLRPC.Document document) {
-            final TLRPC.Document document2 = document;
+        View createStickerCell(Context context, Object document) {
+            final Object document2 = document;
             Drawable svgThumb;
             BackupImageView backupImageView = new BackupImageView(context);
             backupImageView.setRoundRadius(AndroidUtilities.dp(6.0f));
             backupImageView.setAspectFit(true);
             try {
-                TLRPC.PhotoSize photoSize = (document.thumbs == null || document.thumbs.isEmpty()) ? null : (TLRPC.PhotoSize) document.thumbs.get(0);
+                Object photoSize = Main.firstThumb(document);
                 try {
-                    svgThumb = DocumentObject.getSvgThumb(document, Theme.key_chat_emojiPanelBackground, 0.2f);
+                    svgThumb = Main.getSvgThumbCompat(document, Theme.key_chat_emojiPanelBackground, 0.2f);
                 } catch (Throwable th) {
                     svgThumb = null;
                 }
                 ImageLocation forDocument = null;
-                ImageLocation forDocument2 = ImageLocation.getForDocument(document);
+                ImageLocation forDocument2 = Main.imgLocForDoc(document);
                 if (photoSize != null) {
-                    forDocument = ImageLocation.getForDocument(photoSize, document);
+                    forDocument = Main.imgLocForDocThumb(photoSize, document);
                 }
                 if (forDocument != null) {
                     try {
                         backupImageView.setImage(forDocument2, "66_66", forDocument, (String) null, svgThumb, document);
                     } catch (Throwable th2) {
                         try {
-                            backupImageView.setImage(ImageLocation.getForDocument(document2), "66_66", (String) null, (Drawable) null, document2);
+                            backupImageView.setImage(Main.imgLocForDoc(document2), "66_66", (String) null, (Drawable) null, document2);
                         } catch (Throwable th3) {
                         }
                     }
@@ -3407,12 +3462,12 @@ public class Main {
                         try {
                         backupImageView.setImage(forDocument2, "66_66", drawable, document2);
                     } catch (Throwable th4) {
-                        backupImageView.setImage(ImageLocation.getForDocument(document2), "66_66", (String) null, (Drawable) null, document2);
+                        backupImageView.setImage(Main.imgLocForDoc(document2), "66_66", (String) null, (Drawable) null, document2);
                     }
                 }
             } catch (Throwable th5) {
             }
-            final String strValueOf = String.valueOf(document2.id);
+            final String strValueOf = String.valueOf(Main.docIdLong(document2));
             backupImageView.setOnClickListener(new View.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.9
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
@@ -3429,7 +3484,7 @@ public class Main {
         }
 
         /* JADX INFO: renamed from: lambda$createStickerCell$25$com-maxplugins-mediafolders-Main$FolderBarManager, reason: not valid java name */
-        /* synthetic */ void m7x5a58969(TLRPC.Document document, View view) {
+        /* synthetic */ void m7x5a58969(Object document, View view) {
             try {
                 Object objGf = Main.gf(this.emojiView, "delegate");
                 if (objGf instanceof EmojiView.EmojiViewDelegate) {
@@ -3462,29 +3517,29 @@ public class Main {
             return true;
         }
 
-        View createEmojiCell(Context context, TLRPC.Document document) {
-            final TLRPC.Document document2 = document;
+        View createEmojiCell(Context context, Object document) {
+            final Object document2 = document;
             Drawable svgThumb;
             BackupImageView backupImageView = new BackupImageView(context);
             backupImageView.setAspectFit(true);
             try {
-                TLRPC.PhotoSize photoSize = (document.thumbs == null || document.thumbs.isEmpty()) ? null : (TLRPC.PhotoSize) document.thumbs.get(0);
+                Object photoSize = Main.firstThumb(document);
                 try {
-                    svgThumb = DocumentObject.getSvgThumb(document, Theme.key_chat_emojiPanelBackground, 0.2f);
+                    svgThumb = Main.getSvgThumbCompat(document, Theme.key_chat_emojiPanelBackground, 0.2f);
                 } catch (Throwable th) {
                     svgThumb = null;
                 }
                 ImageLocation forDocument = null;
-                ImageLocation forDocument2 = ImageLocation.getForDocument(document);
+                ImageLocation forDocument2 = Main.imgLocForDoc(document);
                 if (photoSize != null) {
-                    forDocument = ImageLocation.getForDocument(photoSize, document);
+                    forDocument = Main.imgLocForDocThumb(photoSize, document);
                 }
                 if (forDocument != null) {
                     try {
                         backupImageView.setImage(forDocument2, "36_36", forDocument, (String) null, svgThumb, document);
                     } catch (Throwable th2) {
                         try {
-                            backupImageView.setImage(ImageLocation.getForDocument(document2), "36_36", (String) null, (Drawable) null, document2);
+                            backupImageView.setImage(Main.imgLocForDoc(document2), "36_36", (String) null, (Drawable) null, document2);
                         } catch (Throwable th3) {
                         }
                     }
@@ -3493,12 +3548,12 @@ public class Main {
                         try {
                         backupImageView.setImage(forDocument2, "36_36", drawable, document2);
                     } catch (Throwable th4) {
-                        backupImageView.setImage(ImageLocation.getForDocument(document2), "36_36", (String) null, (Drawable) null, document2);
+                        backupImageView.setImage(Main.imgLocForDoc(document2), "36_36", (String) null, (Drawable) null, document2);
                     }
                 }
             } catch (Throwable th5) {
             }
-            final String strValueOf = String.valueOf(document2.id);
+            final String strValueOf = String.valueOf(Main.docIdLong(document2));
             backupImageView.setOnClickListener(new View.OnClickListener() { // from class: com.maxplugins.mediafolders.Main.FolderBarManager.22
                 @Override // android.view.View.OnClickListener
                 public final void onClick(View view) {
@@ -3515,11 +3570,17 @@ public class Main {
         }
 
         /* JADX INFO: renamed from: lambda$createEmojiCell$27$com-maxplugins-mediafolders-Main$FolderBarManager, reason: not valid java name */
-        /* synthetic */ void m4xc255042(TLRPC.Document document, View view) {
+        /* synthetic */ void m4xc255042(Object document, View view) {
             try {
                 Object objGf = Main.gf(this.emojiView, "delegate");
                 if (objGf instanceof EmojiView.EmojiViewDelegate) {
-                    ((EmojiView.EmojiViewDelegate) objGf).onCustomEmojiSelected(document.id, document, (String) null, false);
+                    long id = Main.docIdLong(document);
+                    for (Method m : objGf.getClass().getMethods()) {
+                        if ("onCustomEmojiSelected".equals(m.getName()) && m.getParameterTypes().length == 4) {
+                            m.invoke(objGf, Long.valueOf(id), document, null, Boolean.FALSE);
+                            break;
+                        }
+                    }
                 }
             } catch (Throwable th) {
             }
@@ -3630,24 +3691,24 @@ public class Main {
                     }
                 } catch (Throwable ignored) {}
 
-                ArrayList<TLRPC.Document> mdRecent = MediaDataController.getInstance(account).getRecentGifs();
+                ArrayList<?> mdRecent = MediaDataController.getInstance(account).getRecentGifs();
                 if (this.allRecentGifs == null || "all".equals(this.activeFolderId)) {
                     if (mdRecent != null && !mdRecent.isEmpty()) {
                         this.allRecentGifs = new ArrayList<>(mdRecent);
                     } else {
                         Object evRecent = Main.gf(this.emojiView, "recentGifs");
-                        if (evRecent instanceof ArrayList && !((ArrayList) evRecent).isEmpty()) {
-                            this.allRecentGifs = new ArrayList<>((ArrayList<TLRPC.Document>) evRecent);
+                        if (evRecent instanceof ArrayList && !((ArrayList<?>) evRecent).isEmpty()) {
+                            this.allRecentGifs = new ArrayList<>((ArrayList<?>) evRecent);
                         }
                     }
                 }
 
-                ArrayList<TLRPC.Document> sourceGifs = this.allRecentGifs != null ? this.allRecentGifs : (mdRecent != null ? mdRecent : new ArrayList<TLRPC.Document>());
+                ArrayList<Object> sourceGifs = this.allRecentGifs != null ? this.allRecentGifs : (mdRecent != null ? new ArrayList<Object>(mdRecent) : new ArrayList<Object>());
 
                 final String str = this.activeFolderId;
                 final View view2 = this.emptyOverlay;
                 ArrayList arrayList;
-                TLRPC.Document document;
+                Object document;
 
                 if ("all".equals(str)) {
                     arrayList = new ArrayList(sourceGifs);
@@ -3657,20 +3718,20 @@ public class Main {
                     if (jSONArrayOptJSONArray == null) {
                         jSONArrayOptJSONArray = new JSONArray();
                     }
-                    HashMap map = new HashMap();
-                    for (TLRPC.Document document2 : sourceGifs) {
-                        map.put(String.valueOf(document2.id), document2);
+                    HashMap<String, Object> map = new HashMap<>();
+                    for (Object document2 : sourceGifs) {
+                        map.put(String.valueOf(Main.docIdLong(document2)), document2);
                     }
                     if (mdRecent != null) {
-                        for (TLRPC.Document document2 : mdRecent) {
-                            map.put(String.valueOf(document2.id), document2);
+                        for (Object document2 : mdRecent) {
+                            map.put(String.valueOf(Main.docIdLong(document2)), document2);
                         }
                     }
                     ArrayList arrayList2 = new ArrayList();
                     HashSet hashSet = new HashSet();
                     for (int i = 0; i < jSONArrayOptJSONArray.length(); i++) {
                         String strItemId = Main.itemId(jSONArrayOptJSONArray.optJSONObject(i));
-                        if (!hashSet.contains(strItemId) && (document = (TLRPC.Document) map.get(strItemId)) != null) {
+                        if (!hashSet.contains(strItemId) && (document = map.get(strItemId)) != null) {
                             arrayList2.add(document);
                             hashSet.add(strItemId);
                         }
@@ -3772,7 +3833,7 @@ public class Main {
         }
 
         void applyStickerEmojiFilter() {
-            final ArrayList<TLRPC.Document> arrayListPackDocuments;
+            final ArrayList<Object> arrayListPackDocuments;
             try {
                 View view = Main.gf(this.emojiView, gridField()) instanceof View ? (View) Main.gf(this.emojiView, gridField()) : null;
                 if (view == null) {
@@ -3809,10 +3870,10 @@ public class Main {
                     if (jSONArrayOptJSONArray == null) {
                         jSONArrayOptJSONArray = new JSONArray();
                     }
-                    Map<String, TLRPC.Document> mapAllDocsMap = allDocsMap();
+                    Map<String, Object> mapAllDocsMap = allDocsMap();
                     arrayListPackDocuments = new ArrayList<>();
                     for (int i = 0; i < jSONArrayOptJSONArray.length(); i++) {
-                        TLRPC.Document document = mapAllDocsMap.get(Main.itemId(jSONArrayOptJSONArray.optJSONObject(i)));
+                        Object document = mapAllDocsMap.get(Main.itemId(jSONArrayOptJSONArray.optJSONObject(i)));
                         if (document != null) {
                             arrayListPackDocuments.add(document);
                         }
@@ -4637,9 +4698,17 @@ public class Main {
         return backupDir;
     }
 
-    static void downloadBackup(FileLoader fileLoader, TLRPC.Document document) {
+    static void downloadBackup(FileLoader fileLoader, Object document) {
         try {
-            fileLoader.loadFile(document, null, 1, 0);
+            for (Method m : FileLoader.class.getMethods()) {
+                if ("loadFile".equals(m.getName())) {
+                    Class<?>[] pt = m.getParameterTypes();
+                    if (pt.length == 4 && pt[0].isInstance(document) && pt[2] == int.class && pt[3] == int.class) {
+                        m.invoke(fileLoader, document, null, Integer.valueOf(1), Integer.valueOf(0));
+                        return;
+                    }
+                }
+            }
         } catch (Throwable th) {
             err(th, "downloadBackup");
         }
@@ -4648,12 +4717,26 @@ public class Main {
     /* JADX INFO: Access modifiers changed from: package-private */
     public static void handleBackupFile(MessageObject messageObject) {
         try {
-            TLRPC.Document document = messageObject.getDocument();
+            Object document = null;
+            try {
+                Method gm = messageObject.getClass().getMethod("getDocument");
+                document = gm.invoke(messageObject);
+            } catch (Throwable ignored) {}
             if (document == null) {
                 return;
             }
             FileLoader fileLoader = FileLoader.getInstance(UserConfig.selectedAccount);
-            File pathToAttach = fileLoader.getPathToAttach(document);
+            File pathToAttach = null;
+            try {
+                for (Method m : FileLoader.class.getMethods()) {
+                    if ("getPathToAttach".equals(m.getName()) && m.getParameterTypes().length == 1
+                            && m.getParameterTypes()[0].isInstance(document)) {
+                        Object res = m.invoke(fileLoader, document);
+                        if (res instanceof File) pathToAttach = (File) res;
+                        break;
+                    }
+                }
+            } catch (Throwable ignored) {}
             if (pathToAttach == null || !pathToAttach.exists()) {
                 try {
                     if (messageObject.messageOwner != null && messageObject.messageOwner.attachPath != null) {
